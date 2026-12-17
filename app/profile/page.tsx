@@ -1,16 +1,16 @@
 "use client";
 import { useState } from "react";
-import { Flame, Heart, Zap } from "lucide-react";
+import { Flame, Heart, Zap, BrainCircuit, MessageSquare, PenTool, SearchCheck, Scale, Award, Target } from "lucide-react";
 import { vocabulary } from "../../lib/data";
 import { courseLessons as lessons } from "../../lib/course";
 import { formatLearningTime, useStudent } from "../../lib/student";
 const badges = [
-  ["beginner", "🧠", "AI Beginner", "Complete AI Foundations"],
-  ["lingo", "💬", "Lingo Learner", "Learn 10 AI terms"],
-  ["prompt", "✍️", "Prompt Pro", "Master prompting"],
-  ["fact", "🔎", "Fact Checker", "Complete fact-checking lessons"],
-  ["guardian", "⚖️", "AI Guardian", "Complete Responsible AI"],
-  ["fluent", "🌟", "AI Fluent", "Complete the final challenge"],
+  ["beginner", BrainCircuit, "AI Beginner", "Complete AI Foundations"],
+  ["lingo", MessageSquare, "Lingo Learner", "Learn 10 AI terms"],
+  ["prompt", PenTool, "Prompt Pro", "Master prompting"],
+  ["fact", SearchCheck, "Fact Checker", "Complete fact-checking lessons"],
+  ["guardian", Scale, "AI Guardian", "Complete Responsible AI"],
+  ["fluent", Award, "AI Fluent", "Complete the final challenge"],
 ] as const;
 export default function Profile() {
   const { student, level, reset } = useStudent();
@@ -36,7 +36,7 @@ export default function Profile() {
               : "Course mastery unlocked"}
           </p>
         </div>
-        <div style={{ fontSize: 20, fontWeight: 900 }}>⚡ {student.xp} XP</div>
+        <div style={{ fontSize: 20, fontWeight: 600 }}><Zap size={18} aria-hidden="true"/> {student.xp} XP</div>
       </div>
       <div className="card" style={{ marginTop: 18 }}>
         <div className="step-label">LEVEL PROGRESS</div>
@@ -54,7 +54,7 @@ export default function Profile() {
           {student.maxHearts} HEARTS<span>Ready to learn</span>
         </div>
         <div className="card metric">
-          🎯 {formatLearningTime(student.dailyLearningSeconds)} / 10:00
+          <Target size={18} aria-hidden="true"/> {formatLearningTime(student.dailyLearningSeconds)} / 10:00
           <span>Learning time today</span>
         </div>
       </div>
@@ -74,14 +74,14 @@ export default function Profile() {
       </div>
       <div className="unit-title">BADGES</div>
       <div className="grid">
-        {badges.map(([id, e, n, d]) => (
+        {badges.map(([id, Icon, n, d]) => (
           <div
             className={
               "badge " + (!student.unlockedBadges.includes(id) ? "locked" : "")
             }
             key={id}
           >
-            <div className="emoji">{e}</div>
+            <div className="emoji"><Icon size={26} strokeWidth={1.6} aria-hidden="true"/></div>
             <h3>{n}</h3>
             <p>
               {student.unlockedBadges.includes(id)

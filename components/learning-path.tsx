@@ -1,7 +1,7 @@
 'use client';
 import {useEffect, useState} from 'react';
 import Link from 'next/link';
-import {Award, BookOpen, BrainCircuit, Check, ChevronDown, Database, Flame, Heart, Lightbulb, Lock, MessageSquare, Scale, Search, ShieldCheck, Trophy, Zap} from 'lucide-react';
+import {Award, BookOpen, BrainCircuit, Check, Database, Flame, Heart, Lightbulb, Lock, MessageSquare, Scale, Search, ShieldCheck, Trophy, Zap} from 'lucide-react';
 import {courseLessons as lessons} from '../lib/course';
 import {formatLearningTime,useStudent} from '../lib/student';
 
@@ -14,22 +14,17 @@ const y = (i: number) => 105 + i * rowHeight;
 const segment = (i: number) => `M ${x(i)} ${y(i)} C ${x(i)} ${y(i) + rowHeight / 2}, ${x(i + 1)} ${y(i + 1) - rowHeight / 2}, ${x(i + 1)} ${y(i + 1)}`;
 
 export function LearningPath() {
-  const {student, isUnlocked} = useStudent();
+  const {student, isUnlocked, hydrated} = useStudent();
   const [notice, setNotice] = useState('');
-  const [ready, setReady] = useState(false);
   const nextIndex = lessons.findIndex(lesson => !student.completedLessons.includes(lesson.id));
   const currentIndex = nextIndex < 0 ? lessons.length : nextIndex;
   const completed = lessons.filter(lesson => student.completedLessons.includes(lesson.id)).length;
   const goal = Math.min(100, student.dailyLearningSeconds / 600 * 100);
-  const scrollToCurrent = () => document.getElementById('current-learning-stop')?.scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center'});
-
   useEffect(() => {
-    setReady(true);
-    if (sessionStorage.getItem('ai-lingo-return-from-lesson') === 'true') {
-      sessionStorage.removeItem('ai-lingo-return-from-lesson');
-      requestAnimationFrame(() => document.getElementById('current-learning-stop')?.scrollIntoView({block: 'center'}));
-    }
-  }, []);
+    if (!hydrated || currentIndex === 0) return;
+    const frame = requestAnimationFrame(() => document.getElementById('current-learning-stop')?.scrollIntoView({behavior: 'instant', block: 'center'}));
+    return () => cancelAnimationFrame(frame);
+  }, [hydrated]);
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(''), 3500);
@@ -69,7 +64,6 @@ export function LearningPath() {
         <section className="rail-card"><div className="rail-heading"><BookOpen/> Current milestone</div><p>{nextIndex < 0 ? 'Final challenge' : lessons[nextIndex].unit}</p></section>
       </aside>
     </div>
-    {ready && <button className="current-shortcut" onClick={scrollToCurrent}><ChevronDown size={16}/> Current lesson</button>}
     {notice && <div className="xp-float" role="status">{notice}</div>}
   </div>;
 }
