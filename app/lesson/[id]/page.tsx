@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { courseLessons, sourcesForLesson } from "../../../lib/course";
 import { useStudent } from "../../../lib/student";
+import { AnswerEvaluation } from "../../../components/answer-evaluation";
 type Item =
   | { kind: "read"; index: number }
   | { kind: "question"; index: number }
@@ -14,7 +15,7 @@ export default function LessonPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const lesson = courseLessons.find((item) => item.id === id);
-  const { student, isUnlocked, answer, completeLesson, restoreHearts } =
+  const { student, isUnlocked, answer, award, completeLesson, restoreHearts } =
     useStudent();
   const items = useMemo<Item[]>(
     () =>
@@ -346,7 +347,6 @@ export default function LessonPage() {
       </div>
     );
   }
-  const responseReady = response.trim().split(/\s+/).length >= 6;
   return (
     <div className="lesson-shell">
       <header className="lesson-top">
@@ -372,35 +372,7 @@ export default function LessonPage() {
         <div className="step-label">APPLY · SHOW YOUR THINKING</div>
         <h1>{lesson.application.title}</h1>
         <p>{lesson.application.prompt}</p>
-        <label htmlFor="application-response" style={{ fontWeight: 800 }}>
-          Your response
-        </label>
-        <textarea
-          id="application-response"
-          className="apply"
-          value={response}
-          onChange={(e) => setResponse(e.target.value)}
-          placeholder="Use a real example and explain your reasoning…"
-        />
-        {responseReady && (
-          <div className="feedback">
-            Nice work. This MVP checks that you wrote a complete response; it
-            does not judge your ideas with AI. Use the hints to self-check:{" "}
-            {lesson.application.hints.join(" · ")}
-          </div>
-        )}
-        <div style={{ marginTop: 28 }}>
-          <button
-            className="btn"
-            disabled={!responseReady}
-            onClick={() => {
-              answer(lesson.id, "apply", true, 20);
-              goNext();
-            }}
-          >
-            Finish lesson →
-          </button>
-        </div>
+        <AnswerEvaluation lessonId={lesson.id} response={response} onChange={setResponse} onContinue={()=>{award(`answer:${lesson.id}:apply`,20);goNext()}}/>
         {sourcePanel}
       </motion.article>
     </div>
