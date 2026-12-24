@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { initialOnboarding } from "../../lib/onboarding";
 import { Flame, Heart, Zap, BrainCircuit, MessageSquare, PenTool, SearchCheck, Scale, Award, Target } from "lucide-react";
 import { vocabulary } from "../../lib/data";
 import { courseLessons as lessons } from "../../lib/course";
@@ -13,7 +15,8 @@ const badges = [
   ["fluent", Award, "AI Fluent", "Complete the final challenge"],
 ] as const;
 export default function Profile() {
-  const { student, level, reset } = useStudent();
+  const { student, level, reset, saveOnboarding } = useStudent();
+  const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const pct = Math.round(
     (student.completedLessons.length / lessons.length) * 100,
@@ -93,6 +96,11 @@ export default function Profile() {
         ))}
       </div>
       <div className="unit-title">SETTINGS</div>
+      <div className="card" style={{maxWidth:620,marginBottom:16}}>
+        <h3 style={{marginTop:0}}>Getting started</h3>
+        <p className="page-sub">Revisit the introduction to AI Lingo.</p>
+        <button className="btn secondary" onClick={()=>{saveOnboarding(initialOnboarding);router.push('/onboarding')}}>Replay onboarding</button>
+      </div>
       <div className="card" style={{ maxWidth: 620 }}>
         {confirming ? (
           <>
