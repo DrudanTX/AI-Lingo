@@ -1,165 +1,154 @@
 "use client";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { DAILY_GOAL_OPTIONS } from "../../lib/daily-goal";
-import { initialOnboarding } from "../../lib/onboarding";
-import { Flame, Heart, Zap, BrainCircuit, MessageSquare, PenTool, SearchCheck, Scale, Award, Target } from "lucide-react";
-import { vocabulary } from "../../lib/data";
-import { courseLessons as lessons } from "../../lib/course";
-import { formatLearningTime, useStudent } from "../../lib/student";
-const badges = [
-  ["beginner", BrainCircuit, "AI Beginner", "Complete AI Foundations"],
-  ["lingo", MessageSquare, "Lingo Learner", "Learn 10 AI terms"],
-  ["prompt", PenTool, "Prompt Pro", "Master prompting"],
-  ["fact", SearchCheck, "Fact Checker", "Complete fact-checking lessons"],
-  ["guardian", Scale, "AI Guardian", "Complete Responsible AI"],
-  ["fluent", Award, "AI Fluent", "Complete the final challenge"],
-] as const;
-export default function Profile() {
-  const { student, level, reset, saveOnboarding, setDailyGoal } = useStudent();
-  const router = useRouter();
-  const [confirming, setConfirming] = useState(false);
-  const pct = Math.round(
-    (student.completedLessons.length / lessons.length) * 100,
-  );
-  const toward = level.next
-    ? Math.round(((student.xp - level.min) / (level.next - level.min)) * 100)
-    : 100;
-  const badgeProgress:Record<string,[number,number]> = {
-    beginner:[lessons.slice(0,4).filter(l=>student.completedLessons.includes(l.id)).length,4],
-    lingo:[Math.min(student.learnedVocabulary.length,10),10],
-    prompt:[Number(student.completedLessons.includes("prompt-engineering")),1],
-    fact:[["fact-checking","hallucinations"].filter(id=>student.completedLessons.includes(id)).length,2],
-    guardian:[lessons.filter(l=>l.unit==="Responsible AI"&&student.completedLessons.includes(l.id)).length,lessons.filter(l=>l.unit==="Responsible AI").length],
-    fluent:[Number(student.finalChallengeCompleted),1]
-  };
-  return (
-    <>
-      <div className="profile-hero">
-        <div>
-          <div className="step-label" style={{ color: "#d9d6ff" }}>
-            Level {level.level}
-          </div>
-          <h1>{level.title}</h1>
-          <p>
-            {student.xp} XP ·{" "}
-            {level.next
-              ? `${level.next - student.xp} XP to next level`
-              : "Course mastery unlocked"}
-          </p>
-        </div>
-        <div style={{ fontSize: 20, fontWeight: 600 }}><Zap size={18} aria-hidden="true"/> {student.xp} XP</div>
+import {useState} from "react";
+import {useRouter} from "next/navigation";
+import {
+ Award, BookOpen, Check, ChevronDown, Clock3, Flame, GraduationCap,
+ Heart, MessageSquareText, RotateCcw, Target, Trash2, Trophy, Zap
+} from "lucide-react";
+import {badgePlans, badgeProgress, earnedBadgeIds, badgeProgressUnit} from "../../lib/badges";
+import {badgeIcons} from "../../components/badge-icons";
+import {DAILY_GOAL_OPTIONS} from "../../lib/daily-goal";
+import {initialOnboarding} from "../../lib/onboarding";
+import {vocabulary} from "../../lib/data";
+import {courseLessons} from "../../lib/course";
+import {learningModules} from "../../lib/modules";
+import {moduleIcons, moduleThemes} from "../../components/learning-icons";
+import {formatLearningTime, levelMilestones, useStudent} from "../../lib/student";
+import "./profile.css";
+
+function ProgressBar({label,value,max}:{label:string;value:number;max:number}){
+ const bounded=Math.max(0,Math.min(value,max));
+ return <div className="profile-progress" role="progressbar" aria-label={label}
+  aria-valuemin={0} aria-valuemax={max} aria-valuenow={bounded}>
+  <span style={{width:(max?bounded/max*100:0)+"%"}}/>
+ </div>;
+}
+export default function Profile(){
+ const {student,level,reset,saveOnboarding,setDailyGoal}=useStudent();
+ const router=useRouter();
+ const [confirming,setConfirming]=useState(false);
+ const completed=courseLessons.filter(l=>student.completedLessons.includes(l.id)).length;
+ const levelMax=level.next?level.next-level.min:1;
+ const levelValue=level.next?student.xp-level.min:1;
+ const earnedIds=earnedBadgeIds(student);
+ const earned=earnedIds.length;
+ return <div className="profile-page">
+  <h1 className="sr-only">Profile</h1>
+
+  <section className="profile-level-card" aria-labelledby="profile-level-title">
+   <div className="profile-level-heading">
+    <span className="profile-level-icon"><GraduationCap size={27} aria-hidden="true"/></span>
+    <div><span className="profile-eyebrow">Level {level.level}</span><h2 id="profile-level-title">{level.title}</h2></div>
+    <span className="profile-xp"><Zap size={16} aria-hidden="true"/> {student.xp} XP</span>
+   </div>
+   <div className="profile-level-progress">
+    <div><b>Level Progress</b><span>{level.next?`${level.next-student.xp} XP to Level ${level.level+1}`:"Highest Level Reached"}</span></div>
+    <ProgressBar label="Level progress" value={levelValue} max={levelMax}/>
+   </div>
+  <div className="level-journey-inline" aria-labelledby="level-journey-title">
+   <div className="level-journey-heading"><h3 id="level-journey-title">Level Journey</h3><span>{level.level} of {levelMilestones.length}</span></div>
+   <div className="level-journey-track">
+    <svg className="level-journey-line" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true">
+     {[0,1,2,3].map(index=>{
+      const x=[10,30,50,70,90][index],nextX=[10,30,50,70,90][index+1];
+      const mid=(x+nextX)/2;
+      const dip=index%2===0?29:7;
+      return <g key={index}>
+       <path className="journey-line-base" d={`M ${x} 18 C ${x+3} 18, ${mid-3} ${dip}, ${mid} ${dip} C ${mid+3} ${dip}, ${nextX-3} 18, ${nextX} 18`}/>
+       {index<level.level-1&&<path className="journey-line-reached" d={`M ${x} 18 C ${x+3} 18, ${mid-3} ${dip}, ${mid} ${dip} C ${mid+3} ${dip}, ${nextX-3} 18, ${nextX} 18`}/>}
+      </g>;
+     })}
+    </svg>
+    <ol className="level-journey-list" aria-label="AI Lingo levels">
+     {levelMilestones.map(milestone=>{
+      const reached=milestone.level<level.level;
+      const current=milestone.level===level.level;
+      return <li key={milestone.level} className={reached?"reached":current?"current":"upcoming"} aria-current={current?"step":undefined}>
+       <span className="level-journey-token">{reached?<Check size={15} aria-hidden="true"/>:<b>{milestone.level}</b>}</span>
+       <strong>{milestone.title}</strong><small>{milestone.min.toLocaleString()} XP</small>
+      </li>;
+     })}
+    </ol>
+   </div>
+  </div>
+  </section>
+
+
+
+  <section className="profile-section" aria-labelledby="learning-progress-title">
+   <div className="profile-section-heading"><div><h2 id="learning-progress-title">Learning Progress</h2></div></div>
+   <div className="profile-progress-card">
+    <div className="profile-stat-grid">
+     <div><BookOpen size={19}/><strong>{completed} / {courseLessons.length}</strong><span>Lessons Complete</span></div>
+     <div><MessageSquareText size={19}/><strong>{vocabulary.filter(term=>student.learnedVocabulary.includes(term.id)).length} / {vocabulary.length}</strong><span>Terms Learned</span></div>
+     <div><Trophy size={19}/><strong>{student.completedChallenges}</strong><span>Challenges Complete</span></div>
+    </div>
+    <h3>Module Progress</h3>
+    <div className="profile-module-list">{learningModules.map(module=>{
+     const lessons=courseLessons.filter(l=>module.units.includes(l.unit));
+     const done=lessons.filter(l=>student.completedLessons.includes(l.id)).length;
+     const Icon=moduleIcons[module.slug];
+     return <div key={module.slug} className={"profile-module "+moduleThemes[module.slug]}>
+      <span className="profile-module-icon"><Icon size={19} aria-hidden="true"/></span>
+      <div><div className="profile-module-label"><b>{module.title}</b><span>{done} / {lessons.length} Lessons</span></div>
+       <ProgressBar label={module.title+" progress"} value={done} max={lessons.length}/>
       </div>
-      <div className="card" style={{ marginTop: 18 }}>
-        <div className="step-label">Level Progress</div>
-        <div className="progress" style={{ marginTop: 10 }}>
-          <span style={{ width: toward + "%" }} />
-        </div>
-      </div>
-      <div className="metrics">
-        <div className="card metric">
-          <Flame color="#ff7a45" fill="#ff7a45" /> {student.streak} Day Streak
-          <span>Active Learning Days</span>
-        </div>
-        <div className="card metric">
-          <Heart color="#f25c6b" fill="#f25c6b" /> {student.hearts}/
-          {student.maxHearts} Hearts<span>Ready to Learn</span>
-        </div>
-        <div className="card metric">
-          <Target size={18} aria-hidden="true"/> {formatLearningTime(student.dailyLearningSeconds)} / {formatLearningTime(student.dailyGoalMinutes * 60)}
-          <span>Learning Time Today</span>
-        </div>
-      </div>
-      <div className="card" style={{marginBottom: 20}}><h2>Learning Time</h2><p>Total: {formatLearningTime(student.totalLearningSeconds)}</p><p>Recent activity</p>{Object.entries(student.learningHistory).sort(([a],[b])=>b.localeCompare(a)).slice(0,7).map(([date,seconds])=><p key={date}>{date}: {formatLearningTime(seconds)}</p>)}</div>
-      <div className="card">
-        <div className="step-label">Course Progress</div>
-        <h2 style={{ margin: "8px 0" }}>Your AI Journey</h2>
-        <div className="progress">
-          <span style={{ width: pct + "%" }} />
-        </div>
-        <p className="page-sub" style={{ margin: "12px 0 0" }}>
-          Lessons completed: {student.completedLessons.length} /{" "}
-          {lessons.length} · Vocabulary learned:{" "}
-          {student.learnedVocabulary.length} / {vocabulary.length} · Challenges
-          completed: {student.completedChallenges}
-        </p>
-      </div>
-      <div className="unit-title">Badges</div>
-      <div className="grid">
-        {badges.map(([id, Icon, n, d]) => (
-          <div
-            className={
-              "badge " + (!student.unlockedBadges.includes(id) ? "locked" : "")
-            }
-            key={id}
-          >
-            <div className="emoji"><Icon size={26} strokeWidth={1.6} aria-hidden="true"/></div>
-            <h3>{n}</h3>
-            <p>
-              {student.unlockedBadges.includes(id)
-                ? "Unlocked · "
-                : "Locked · "}
-              {d}
-            </p>
-            {badgeProgress[id] && <><div className="progress"><span style={{width:Math.min(100,badgeProgress[id][0]/badgeProgress[id][1]*100)+"%"}}/></div><small>{badgeProgress[id][0]} / {badgeProgress[id][1]} milestones</small></>}
-          </div>
-        ))}
-      </div>
-      <div className="unit-title">Settings</div>
-      <div id="daily-goal" className="card" style={{maxWidth:620,marginBottom:16,scrollMarginTop:24}}>
-        <h3 style={{marginTop:0}}>Daily Learning Goal</h3>
-        <p className="page-sub">Choose your learning time per day.</p>
-        <label>Minutes Per Day{" "}
-          <select value={student.dailyGoalMinutes} onChange={e=>setDailyGoal(Number(e.target.value))}>
-            {DAILY_GOAL_OPTIONS.map(minutes=><option key={minutes} value={minutes}>{minutes} Minutes</option>)}
-          </select>
-        </label>
-      </div>
-      <div className="card" style={{maxWidth:620,marginBottom:16}}>
-        <h3 style={{marginTop:0}}>Getting Started</h3>
-        <p className="page-sub">Revisit the introduction to AI Lingo.</p>
-        <button className="btn secondary" onClick={()=>{saveOnboarding(initialOnboarding);router.push('/onboarding')}}>Replay Onboarding</button>
-      </div>
-      <div className="card" style={{ maxWidth: 620 }}>
-        {confirming ? (
-          <>
-            <h3 style={{ marginTop: 0 }}>Reset All Progress?</h3>
-            <p className="page-sub">
-              This will permanently reset your AI Lingo progress on this
-              browser.
-            </p>
-            <div style={{ display: "flex", gap: 10 }}>
-              <button
-                className="btn secondary"
-                onClick={() => setConfirming(false)}
-              >
-                Cancel
-              </button>
-              <button
-                className="btn"
-                style={{ background: "#d94f5d", boxShadow: "0 4px 0 #a53642" }}
-                onClick={() => {
-                  reset();
-                  setConfirming(false);
-                }}
-              >
-                Reset Progress
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <h3 style={{ marginTop: 0 }}>Start Fresh</h3>
-            <p className="page-sub">Reset your local learning progress.</p>
-            <button
-              className="btn secondary"
-              onClick={() => setConfirming(true)}
-            >
-              Reset Progress
-            </button>
-          </>
-        )}
-      </div>
-    </>
-  );
+     </div>;
+    })}</div>
+    <div className="profile-activity">
+     <span><Flame size={17}/> <b>{student.streak} Day Streak</b></span>
+     <span><Heart size={17}/> <b>{student.hearts} / {student.maxHearts} Hearts</b></span>
+     <span><Clock3 size={17}/> <b>{formatLearningTime(student.dailyLearningSeconds)} / {formatLearningTime(student.dailyGoalMinutes*60)} Today</b></span>
+    </div>
+   </div>
+  </section>
+
+  <section className="profile-section" aria-labelledby="achievements-title">
+   <div className="profile-section-heading"><div><h2 id="achievements-title">Achievements</h2></div>
+    <span className="profile-count">{earned} / {badgePlans.length} Earned</span>
+   </div>
+   <div className="profile-badge-grid">{badgePlans.map(plan=>{
+    const Icon=badgeIcons[plan.id]||Award;
+    const {current,total}=badgeProgress(plan,student);
+    const unlocked=earnedIds.includes(plan.id);
+    const status=unlocked?"earned":current>0?"in-progress":"locked";
+    return <article key={plan.id} className={"profile-badge "+status}>
+     <span className="profile-badge-icon"><Icon size={21} aria-hidden="true"/></span>
+     <div className="profile-badge-copy">
+      <div className="profile-badge-heading"><h3>{plan.title}</h3>
+       <span className="profile-badge-status">{unlocked?"Earned":current>0?"In Progress":"Locked"}</span></div>
+      <p>{plan.description}</p>
+      <div className="profile-badge-progress"><ProgressBar label={plan.title+" badge progress"} value={unlocked?total:current} max={total}/>
+       <small>{current} / {total} {badgeProgressUnit(plan.rule)}</small></div>
+     </div>
+    </article>;
+   })}</div>
+  </section>
+
+  <section className="profile-section" aria-labelledby="settings-title">
+   <div className="profile-section-heading"><div><h2 id="settings-title">Settings</h2></div></div>
+   <div className="profile-settings-grid">
+    <article id="daily-goal" className="profile-setting">
+     <div className="profile-setting-main"><span className="profile-setting-icon"><Target size={20}/></span>
+      <div><h3>Daily Learning Goal</h3><p>Choose how much time to spend learning each day.</p></div></div>
+     <div className="profile-setting-action"><label className="profile-select-label" htmlFor="daily-goal-select">Minutes Per Day</label>
+      <div className="profile-select-wrap"><select id="daily-goal-select" value={student.dailyGoalMinutes} onChange={e=>setDailyGoal(Number(e.target.value))}>
+       {DAILY_GOAL_OPTIONS.map(minutes=><option key={minutes} value={minutes}>{minutes} Minutes</option>)}
+      </select><ChevronDown size={17} aria-hidden="true"/></div></div>
+    </article>
+    <article className="profile-setting">
+     <div className="profile-setting-main"><span className="profile-setting-icon"><RotateCcw size={20}/></span>
+      <div><h3>Getting Started</h3><p>Revisit the introduction to AI Lingo.</p></div></div>
+     <div className="profile-setting-action"><button className="btn secondary" onClick={()=>{saveOnboarding(initialOnboarding);router.push("/onboarding")}}>Replay Onboarding</button></div>
+    </article>
+    <article className="profile-setting">
+     <div className="profile-setting-main"><span className="profile-setting-icon danger"><Trash2 size={20}/></span>
+      <div><h3>Reset Progress</h3><p>{confirming?"This permanently resets your progress on this browser.":"Start fresh by clearing your local learning progress."}</p></div></div>
+     <div className="profile-setting-action">{confirming?
+      <div className="profile-confirm-actions"><button className="btn secondary" onClick={()=>setConfirming(false)}>Cancel</button><button className="btn profile-danger" onClick={()=>{reset();setConfirming(false)}}>Confirm Reset</button></div>:
+      <button className="btn secondary" onClick={()=>setConfirming(true)}>Reset Progress</button>}</div>
+    </article>
+   </div>
+  </section>
+ </div>;
 }

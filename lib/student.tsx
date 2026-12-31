@@ -2,6 +2,7 @@
 import {
   createContext,
   useContext,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -9,6 +10,10 @@ import {
 } from "react";
 import { usePathname } from "next/navigation";
 import { courseLessons as lessons } from "./course";
+import { earnedBadgeIds, type AchievementEvent } from "./badges";
+import { research } from "./data";
+import { goalStreak, qualifiesForGoal } from "./goal-streak";
+import { AchievementToast } from "../components/achievement-toast";
 import { DEFAULT_DAILY_GOAL, isDailyGoal } from "./daily-goal";
 import { initialOnboarding, migrateOnboarding, type OnboardingProgress } from "./onboarding";
 
@@ -25,6 +30,9 @@ export type StudentState = {
   dailyGoalMinutes: number;
   lastActiveDate: string | null;
   activityDates: string[];
+  goalMetDates: string[];
+  achievementEvents: AchievementEvent[];
+  readResearchBriefs: string[];
   finalChallengeCompleted: boolean;
   awardedRewards: string[];
   dailyLearningSeconds: number;
@@ -46,6 +54,9 @@ export const initialStudent: StudentState = {
   dailyGoalMinutes: DEFAULT_DAILY_GOAL,
   lastActiveDate: null,
   activityDates: [],
+  goalMetDates: [],
+  achievementEvents: [],
+  readResearchBriefs: [],
   finalChallengeCompleted: false,
   awardedRewards: [],
   dailyLearningSeconds: 0,
@@ -57,45 +68,19 @@ export const initialStudent: StudentState = {
 const STORAGE_KEY = "ai-lingo-state";
 const dateKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const daysBetween = (a: string, b: string) =>
-  Math.round(
-    (Date.parse(b + "T00:00:00") - Date.parse(a + "T00:00:00")) / 86400000,
-  );
 export const formatLearningTime = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
-export const levelFor = (xp: number) => {
-  const levels = [
-    { level: 1, title: "AI Curious", min: 0, next: 500 },
-    { level: 2, title: "AI Explorer", min: 500, next: 1000 },
-    { level: 3, title: "AI Thinker", min: 1000, next: 2000 },
-    { level: 4, title: "AI Practitioner", min: 2000, next: 3500 },
-    { level: 5, title: "AI Fluent", min: 3500, next: null },
-  ];
-  return levels
-    .slice()
-    .reverse()
-    .find((x) => xp >= x.min)!;
-};
-const badgesFor = (s: StudentState) => {
-  const ids: string[] = [];
-  if (lessons.slice(0, 4).every((l) => s.completedLessons.includes(l.id)))
-    ids.push("beginner");
-  if (s.learnedVocabulary.length >= 10) ids.push("lingo");
-  if (s.completedLessons.includes("prompt-engineering")) ids.push("prompt");
-  if (
-    s.completedLessons.includes("fact-checking") &&
-    s.completedLessons.includes("hallucinations")
-  )
-    ids.push("fact");
-  if (
-    lessons
-      .filter((l) => l.unit === "Responsible AI")
-      .every((l) => s.completedLessons.includes(l.id))
-  )
-    ids.push("guardian");
-  if (s.finalChallengeCompleted) ids.push("fluent");
-  return ids;
-};
+export const levelMilestones = [
+  { level: 1, title: "AI Curious", min: 0, next: 500 },
+  { level: 2, title: "AI Explorer", min: 500, next: 1000 },
+  { level: 3, title: "AI Thinker", min: 1000, next: 2000 },
+  { level: 4, title: "AI Practitioner", min: 2000, next: 3500 },
+  { level: 5, title: "AI Fluent", min: 3500, next: null },
+] as const;
+export const levelFor = (xp: number) =>
+  levelMilestones.slice().reverse().find((milestone) => xp >= milestone.min)!;
+
+const badgesFor = (s: StudentState) => earnedBadgeIds(s);
 type API = {
   student: StudentState;
   hydrated: boolean;
@@ -110,6 +95,8 @@ type API = {
   ) => boolean;
   completeLesson: (id: string, perfect: boolean) => number;
   learnTerm: (id: string) => boolean;
+  recordAchievement: (event: AchievementEvent) => void;
+  markBriefRead: (id: string) => void;
   completeChallenge: (passed: boolean) => boolean;
   restoreHearts: () => void;
   reset: () => void;
@@ -146,36 +133,55 @@ function parsed(value: string | null): StudentState {
         ? raw.awardedRewards
         : [],
       activityDates: Array.isArray(raw.activityDates) ? raw.activityDates : [],
+      // Older versions recorded a daily reward only after the goal was met.
+      goalMetDates: Array.isArray(raw.goalMetDates) ? raw.goalMetDates
+        : Array.isArray(raw.awardedRewards) ? raw.awardedRewards
+          .filter((r:unknown):r is string => typeof r === "string" && /^daily:\d{4}-\d{2}-\d{2}$/.test(r))
+          .map((r:string) => r.slice(6)) : [],
+      achievementEvents: Array.isArray(raw.achievementEvents) ? raw.achievementEvents
+        .filter((e:unknown) => typeof e === "string" && (e === "lab-prompt" || e === "reference-source" || e.startsWith("lab-tool:"))) : [],
+      readResearchBriefs: Array.isArray(raw.readResearchBriefs)
+        ? [...new Set<string>(raw.readResearchBriefs.filter((id:unknown):id is string=>typeof id==="string"))] : [],
     };
   } catch {
     return initialStudent;
   }
 }
+function qualifyDay(s:StudentState,date:string):StudentState {
+  if (!qualifiesForGoal(s.learningHistory[date] || 0,s.dailyGoalMinutes)) return s;
+  let next=s.goalMetDates.includes(date) ? s : {...s,goalMetDates:[...s.goalMetDates,date]};
+  const reward="daily:"+date;
+  if (!next.awardedRewards.includes(reward)) {
+    next={...next,xp:next.xp+50,awardedRewards:[...next.awardedRewards,reward]};
+  }
+  return next;
+}
 function todayState(s: StudentState, date = dateKey()): StudentState {
-  return s.learningActivityDate === date
-    ? s
-    : {
-        ...s,
-        learningActivityDate: date,
-        dailyLearningSeconds: s.learningHistory[date] || 0,
-      };
+  const next=qualifyDay({...s,learningActivityDate:date,
+    dailyLearningSeconds:s.learningHistory[date] || 0},date);
+  return {...next,streak:goalStreak(next.goalMetDates,date),unlockedBadges:earnedBadgeIds(next)};
 }
 
 export function StudentProvider({ children }: { children: React.ReactNode }) {
   const [student, setStudent] = useState(initialStudent);
   const [hydrated, setHydrated] = useState(false);
-  const [celebrate, setCelebrate] = useState(false);
+  const [achievementQueue,setAchievementQueue] = useState<string[]>([]);
+  const dismissAchievement=useCallback(()=>setAchievementQueue(q=>q.slice(1)),[]);
   const state = useRef(initialStudent);
   const pathname = usePathname();
   useEffect(() => {
     const s = todayState(parsed(localStorage.getItem(STORAGE_KEY)));
     state.current = s;
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(s));
     setStudent(s);
     setHydrated(true);
   }, []);
   const update = (fn: (s: StudentState) => StudentState) => {
     const latest = parsed(localStorage.getItem(STORAGE_KEY));
-    const next = fn(todayState(latest));
+    const before=todayState(latest);
+    const next=todayState(fn(before));
+    const newlyEarned=next.unlockedBadges.filter(id=>!before.unlockedBadges.includes(id));
+    if(newlyEarned.length) setAchievementQueue(q=>[...q,...newlyEarned]);
     state.current = next;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     setStudent(next);
@@ -200,6 +206,8 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
     let eligible =
       pathname.startsWith("/lesson/") ||
       pathname === "/lingo" ||
+      pathname === "/lab" ||
+      pathname.startsWith("/research/") ||
       pathname === "/challenge" ||
       pathname.startsWith("/simulations/");
     // A challenge gate is not an activity until the course is unlocked.
@@ -230,14 +238,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
           next.learningHistory[key] =
             (next.learningHistory[key] || 0) + seconds;
           next.totalLearningSeconds += seconds;
-          if (
-            next.learningHistory[key] >= next.dailyGoalMinutes * 60 &&
-            !next.awardedRewards.includes("daily:" + key)
-          ) {
-            next.awardedRewards.push("daily:" + key);
-            next.xp += 50;
-            if (key === dateKey()) setCelebrate(true);
-          }
+          next=qualifyDay(next,key);
           cursor = end;
         }
         return todayState({
@@ -342,12 +343,6 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("pagehide", pause);
     };
   }, [hydrated, pathname]);
-  useEffect(() => {
-    if (celebrate) {
-      const t = window.setTimeout(() => setCelebrate(false), 6000);
-      return () => window.clearTimeout(t);
-    }
-  }, [celebrate]);
   const api: API = useMemo(
     () => ({
       student,
@@ -395,21 +390,12 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
         update((s) => {
           if (s.completedLessons.includes(id)) return s;
           const today = dateKey();
-          const streak =
-            s.lastActiveDate === today
-              ? s.streak
-              : !s.lastActiveDate
-                ? 1
-                : daysBetween(s.lastActiveDate, today) === 1
-                  ? s.streak + 1
-                  : 1;
           gained = 50 + (perfect ? 25 : 0);
           const next = {
             ...s,
             completedLessons: [...s.completedLessons, id],
             currentLessonId: null,
             xp: s.xp + gained,
-            streak,
             lastActiveDate: today,
             activityDates: s.activityDates.includes(today)
               ? s.activityDates
@@ -420,7 +406,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
               ...(perfect ? [`perfect:${id}`] : []),
             ],
           };
-          return { ...next, unlockedBadges: badgesFor(next) };
+          return next;
         });
         return gained;
       },
@@ -435,9 +421,18 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
             xp: s.xp + 20,
             awardedRewards: [...s.awardedRewards, `vocab:${id}`],
           };
-          return { ...next, unlockedBadges: badgesFor(next) };
+          return next;
         });
         return granted;
+      },
+      markBriefRead: (id) => {
+        if (!research.some(brief=>brief.id===id)) return;
+        update(s=>s.readResearchBriefs.includes(id) ? s :
+          {...s,readResearchBriefs:[...s.readResearchBriefs,id]});
+      },
+      recordAchievement: (event) => {
+        update(s=>s.achievementEvents.includes(event) ? s :
+          {...s,achievementEvents:[...s.achievementEvents,event]});
       },
       completeChallenge: (passed) => {
         let granted = false;
@@ -451,7 +446,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
             xp: s.xp + (passed ? 100 : 0),
             awardedRewards: [...s.awardedRewards, "challenge:final"],
           };
-          return { ...next, unlockedBadges: badgesFor(next) };
+          return next;
         });
         return granted;
       },
@@ -459,6 +454,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
         update((s) => ({ ...s, hearts: s.maxHearts }));
       },
       reset: () => {
+        setAchievementQueue([]);
         update(() => ({ ...initialStudent, learningActivityDate: dateKey() }));
       },
     }),
@@ -467,12 +463,8 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
   return (
     <C.Provider value={api}>
       {children}
-      {celebrate && (
-        <div className="xp-float" role="status">
-          Byte: Mission accomplished! You&apos;ve spent 10 minutes upgrading
-          your AI knowledge. +50 XP
-        </div>
-      )}
+      {achievementQueue[0] && <AchievementToast key={achievementQueue[0]}
+        id={achievementQueue[0]} onDismiss={dismissAchievement}/>}
     </C.Provider>
   );
 }

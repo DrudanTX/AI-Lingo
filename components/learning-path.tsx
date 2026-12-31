@@ -23,7 +23,6 @@ export function LearningPath(){
  const next=courseLessons.find(l=>!student.completedLessons.includes(l.id));
  const [selected,setSelected]=useState<string|null>(null);
  const dialog=useRef<HTMLDialogElement>(null);
- const header=useRef<HTMLElement>(null);
  const sidebar=useRef<HTMLElement>(null);
  const count=courseLessons.filter(l=>student.completedLessons.includes(l.id)).length;
  const chosen=courseLessons.find(l=>l.id===selected)||next;
@@ -37,27 +36,20 @@ export function LearningPath(){
   return ()=>cancelAnimationFrame(frame);
  },[hydrated]);
  useEffect(()=>{
-  const rail=sidebar.current, intro=header.current;
-  if(!rail||!intro)return;
+  const rail=sidebar.current;
+  if(!rail)return;
   let frame=0;
-  const updatePosition=()=>{
+  const updateHeight=()=>{
    frame=0;
-   const height=rail.getBoundingClientRect().height;
-   const fits=height+32<=window.innerHeight;
-   rail.style.setProperty('--roadmap-sidebar-height',height+'px');
-   rail.dataset.canFloat=String(fits);
-   rail.dataset.floating=String(fits&&intro.getBoundingClientRect().bottom<=0);
+   rail.style.setProperty('--roadmap-sidebar-height',rail.getBoundingClientRect().height+'px');
   };
-  const schedule=()=>{if(!frame)frame=requestAnimationFrame(updatePosition)};
+  const schedule=()=>{if(!frame)frame=requestAnimationFrame(updateHeight)};
   const observer=new ResizeObserver(schedule);
   observer.observe(rail);
-  observer.observe(intro);
-  window.addEventListener('scroll',schedule,{passive:true});
   window.addEventListener('resize',schedule);
-  updatePosition();
+  updateHeight();
   return ()=>{
    observer.disconnect();
-   window.removeEventListener('scroll',schedule);
    window.removeEventListener('resize',schedule);
    if(frame)cancelAnimationFrame(frame);
   };
@@ -67,7 +59,7 @@ export function LearningPath(){
   dialog.current?.showModal();
  }
  function starting(){sessionStorage.setItem('ai-lingo-return-from-lesson','true');dialog.current?.close();}
- function detail(lesson:CourseLesson){
+ function detail(lesson:CourseLesson,showStatus=true){
   const done=student.completedLessons.includes(lesson.id),open=isUnlocked(lesson.id);
   const previous=courseLessons[courseLessons.findIndex(l=>l.id===lesson.id)-1];
   const Icon=icons[lesson.id]||BrainCircuit;
@@ -75,7 +67,7 @@ export function LearningPath(){
    <div className={'roadmap-detail-visual '+(['foundation','practical','responsible'][learningModules.findIndex(m=>m.units.includes(lesson.unit))]||'foundation')}>
     <div className="roadmap-detail-icon"><Icon size={25}/></div><DetailArtwork/>
    </div>
-   <span className="roadmap-eyebrow">{done?'Completed Lesson':open?'Available Lesson':'Locked Lesson'}</span>
+   {showStatus&&<span className="roadmap-eyebrow">{done?'Completed Lesson':open?'Available Lesson':'Locked Lesson'}</span>}
    <h3>{lesson.title}</h3><p>{lesson.description}</p>
    <div className="roadmap-detail-meta"><span><BookOpen size={15}/> {lesson.unit}</span><span>{lesson.estimatedMinutes} min</span></div>
    {open?<Link className="btn roadmap-action" href={'/lesson/'+lesson.id} onClick={starting}>{done?'Review Lesson':'Start Lesson'} <ArrowRight size={16}/></Link>
@@ -83,10 +75,7 @@ export function LearningPath(){
   </div>
  }
  return <div className="roadmap-page">
-  <header ref={header} className="roadmap-header">
-   <div><span className="roadmap-eyebrow"><span className="roadmap-eyebrow-dot"/> Learning Path</span><h1>Learn the Language of AI</h1><p>Follow the path from AI fundamentals to confident, responsible classroom use.</p></div>
-   <Link className="btn roadmap-continue" href={next?'/lesson/'+next.id:'/challenge'} onClick={starting}>{next?'Continue Learning':'Final Challenge'} <ArrowRight size={17}/></Link>
-  </header>
+  <h1 className="sr-only">Learning Path</h1>
   <div className="roadmap-layout">
    <div className="roadmap-units" aria-label="Learning Path">
     {learningModules.map((module,index)=>{
@@ -143,7 +132,7 @@ export function LearningPath(){
      <div className="roadmap-stat-row"><span><Award size={16}/> {student.xp} XP</span><span><Flame size={16}/> {student.streak} Day Streak</span></div>
     </section>
     <section className="roadmap-panel roadmap-next-panel"><div className="roadmap-panel-title"><BookOpenCheck size={18}/> Next Lesson</div>
-     {next?detail(next):<div className="roadmap-detail-content"><h3>All Lessons Complete</h3><Link className="btn" href="/challenge">Open Final Challenge</Link></div>}
+     {next?detail(next,false):<div className="roadmap-detail-content"><h3>All Lessons Complete</h3><Link className="btn" href="/challenge">Open Final Challenge</Link></div>}
     </section>
     <section className="roadmap-panel daily-progress-card">
      <div className="roadmap-panel-title"><Target size={18}/> Daily Progress</div>

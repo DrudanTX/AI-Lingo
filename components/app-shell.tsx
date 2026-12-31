@@ -31,8 +31,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
             <span>AI Lingo</span>
           </Link>
-          <div className="nav-label">Learning</div>
-          <nav className="nav">
+          <nav className="nav" aria-label="Main Navigation">
             {links.map(([href, label, Icon]) => (
               <Link
                 key={href}

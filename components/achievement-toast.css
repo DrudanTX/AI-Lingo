@@ -1,0 +1,33 @@
+.achievement-toast{
+ position:fixed;z-index:50;bottom:24px;left:50%;transform:translateX(-50%);
+ width:min(420px,calc(100vw - 32px));display:flex;align-items:center;gap:14px;
+ padding:16px 14px 16px 18px;border:1px solid #a9bfe8;border-radius:18px;
+ background:linear-gradient(115deg,#e4edff 0%,#f7faff 62%,#fff6df 100%);
+ box-shadow:0 10px 36px #233c6340,0 2px 6px #233c631a;
+ animation:achievement-arrive .35s cubic-bezier(.2,.8,.2,1) both;
+ color:#172b49;
+}
+.achievement-medallion{
+ position:relative;width:54px;height:54px;flex:none;display:grid;place-items:center;border-radius:18px;
+ background:linear-gradient(145deg,#477bd1,#264e99);color:white;
+ border:2px solid #b6ccf5;box-shadow:0 3px 0 #254a88,0 0 0 4px #ffffffa8;
+}
+.achievement-copy{min-width:0;flex:1}
+.achievement-copy span{display:flex;align-items:center;gap:5px;color:#355b9c;font-size:11px;font-weight:700;letter-spacing:.035em}
+.achievement-copy strong{display:block;font:600 22px/1.2 'Space Grotesk',sans-serif;letter-spacing:-.03em}
+.achievement-copy p{margin:3px 0 0;color:#45566b;font-size:13px;line-height:1.35}
+.achievement-toast button{align-self:flex-start;border:0;background:transparent;color:#526780;display:grid;place-items:center;width:28px;height:28px;border-radius:8px}
+.achievement-toast button:hover{background:#dce7f8}
+.achievement-toast button:focus-visible{outline:2px solid #3566b8}
+@keyframes achievement-arrive{
+ from{opacity:0;transform:translate(-50%,18px) scale(.96)}
+ to{opacity:1;transform:translate(-50%,0) scale(1)}
+}
+@media(max-width:760px){.achievement-toast{bottom:78px}}
+@media(prefers-reduced-motion:reduce){.achievement-toast{animation:none}}
+
+.achievement-sparkle{position:absolute;color:#b78220;line-height:1;pointer-events:none;text-shadow:0 1px #fff}
+.achievement-sparkle.one{top:-9px;right:-8px;font-size:17px;animation:achievement-sparkle .65s .15s both}
+.achievement-sparkle.two{bottom:-6px;left:-7px;font-size:16px;animation:achievement-sparkle .65s .25s both}
+@keyframes achievement-sparkle{from{opacity:0;transform:scale(.3) rotate(-30deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+@media(prefers-reduced-motion:reduce){.achievement-sparkle{animation:none!important}}

@@ -2,6 +2,8 @@ import {titleCase} from '../../../lib/title-case';
 import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {research} from '../../../lib/data';
+import {ResearchSourceLink} from '../../../components/research-source-link';
+import {ResearchReadControl} from '../../../components/research-read-control';
 const examples:Record<string,{question:string;example:string;practice:string}>={
  fundamentals:{question:'How can we tell whether a model learned a useful pattern?',example:'A plant classifier trained on sunny photos may struggle with pictures taken in shade. Test it on new images from both settings.',practice:'What new examples would you collect before trusting the classifier?'},
  generative:{question:'How should a student review generated content?',example:'A generated history summary may include a plausible date. Compare the date with the assigned text and revise the summary.',practice:'Which sentence in a draft would you verify first, and where?'},
@@ -14,12 +16,13 @@ export default async function Brief({params}:{params:Promise<{id:string}>}){
  const {id}=await params; const article=research.find(a=>a.id===id); if(!article)notFound();
  const e=examples[id];
  return <article className="card article-detail"><Link className="btn secondary" href="/research">← Back to Research</Link>
- <div className="step-label" style={{marginTop:24}}>{article.category}</div><h1 className="page-title">{titleCase(article.title)}</h1><p className="page-sub">{article.summary}</p>
- <h2>Research Question</h2><p>{e.question}</p><h2>What to Know</h2><p>{article.body}</p>
- <div className="example-box"><b>Classroom example</b><p>{e.example}</p></div>
+ <h1 style={{marginTop:20}} className="page-title">{titleCase(article.title)}</h1><p className="page-sub">{article.summary}</p>
+ {e&&<><h2>Research Question</h2><p>{e.question}</p></>}<h2>What to Know</h2><p>{article.body}</p>
+ {e&&<div className="example-box"><b>Classroom example</b><p>{e.example}</p></div>}
  <h2>Key Takeaways</h2><ul>{article.takeaways.map(t=><li key={t}>{t}</li>)}</ul>
- <div className="key-idea"><b>Try it yourself</b><p>{e.practice}</p></div>
- <h2>Source</h2><a className="source" href={article.source.url} target="_blank" rel="noreferrer">{article.source.label} ↗</a>
+ {e&&<div className="key-idea"><b>Try it yourself</b><p>{e.practice}</p></div>}
+ <h2>Source</h2><ResearchSourceLink url={article.source.url} label={article.source.label}/>
+ <ResearchReadControl id={article.id}/>
  <p><Link className="source" href="/lab">Explore the Practice Lab →</Link></p>
  </article>
 }

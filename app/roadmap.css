@@ -174,7 +174,7 @@
 .roadmap-layout{grid-template-columns:minmax(0,1fr) 280px;gap:24px}
 .roadmap-sidebar{gap:16px}
 .roadmap-panel{box-shadow:0 2px 8px #203b5b08}
-.daily-progress-card{background:linear-gradient(120deg,#edf3ff,#fff 85%);border-color:#cbd9ee}
+.daily-progress-card{background:var(--surface);border-color:#d8e1df}
 .daily-progress-card .roadmap-panel-title{margin-bottom:16px}
 .daily-progress-time{display:flex;align-items:baseline;gap:7px;color:var(--ink)}
 .daily-progress-time>span{display:inline-flex;align-items:center;gap:7px}
@@ -284,7 +284,7 @@
  .roadmap-layout{grid-template-columns:1fr}
 }
 
-.roadmap-next-panel{border-color:#c2d3ed;background:linear-gradient(145deg,#f3f7ff,#fff 55%)}
+.roadmap-next-panel{border-color:#d8e1df;background:var(--surface)}
 .roadmap-next-panel .roadmap-panel-title{color:var(--accent-ink)}
 .roadmap-stat-row{column-gap:16px;row-gap:6px}
 .roadmap-stat-row svg{color:var(--accent)}
@@ -323,3 +323,25 @@
  .main:has(.roadmap-page){background-attachment:scroll}
  .main:has(.roadmap-page)::before{height:180px;opacity:.7}
 }
+
+/* Page titles remain available to assistive technology without taking up space. */
+.sr-only{
+ position:absolute!important;width:1px!important;height:1px!important;padding:0!important;
+ margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;
+ white-space:nowrap!important;border:0!important;
+}
+.module-guide-heading{margin:16px 0}
+.module-guide-heading h1{font:600 28px/1.2 'Space Grotesk',sans-serif;letter-spacing:-.035em;margin:0 0 4px}
+.module-guide-heading p{margin:0;color:var(--secondary)}
+/* Keep the overview centered in the viewport while the path scrolls. */
+.roadmap-sidebar{
+ position:sticky;
+ top:max(16px,calc((100dvh - var(--roadmap-sidebar-height, 600px))/2));
+ align-self:start;max-height:calc(100dvh - 32px);overflow-y:auto;
+ scrollbar-width:thin;transition:none;
+}
+@container home (max-width:640px){
+ .roadmap-sidebar{position:static;max-height:none;overflow:visible}
+}
+
+.lab-page .lab-nav{margin-top:0}

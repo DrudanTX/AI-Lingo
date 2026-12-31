@@ -51,10 +51,7 @@ export default function Lingo() {
   if (word) { const shift = (vocabulary.findIndex(v=>v.id===word.id)+1)%options.length; options.push(...options.splice(0,shift)); }
   return (
     <>
-      <h1 className="page-title">AI Glossary</h1>
-      <p className="page-sub">
-        Build a vocabulary for thinking clearly about AI.
-      </p>
+      <h1 className="sr-only">AI Glossary</h1>
       {complete && !review && !wordId ? (
         <div className="card">
           <h2>Collection Complete!</h2>
