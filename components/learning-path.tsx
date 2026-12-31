@@ -1,69 +1,136 @@
 'use client';
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState, type CSSProperties} from 'react';
 import Link from 'next/link';
-import {Award, BookOpen, BrainCircuit, Check, Database, Flame, Heart, Lightbulb, Lock, MessageSquare, Scale, Search, ShieldCheck, Trophy, Zap} from 'lucide-react';
-import {courseLessons as lessons} from '../lib/course';
-import {formatLearningTime,useStudent} from '../lib/student';
+import {
+ ArrowRight, Award, BookOpen, BookOpenCheck, BrainCircuit, Check, CircleHelp,
+ Database, FileCheck2, FlaskConical, GraduationCap, Layers3, Lock,
+ MessageSquareText, Network, Scale, SearchCheck, ShieldCheck, Sparkles,
+ TextCursorInput, Trophy, Workflow, Zap, type LucideIcon
+} from 'lucide-react';
+import {courseLessons, type CourseLesson} from '../lib/course';
+import {learningModules} from '../lib/modules';
+import {useStudent} from '../lib/student';
+import {DetailArtwork, TrackOrnament, UnitArtwork} from './roadmap-art';
 
-const offsets = [50, 59, 50, 41];
-const lessonIcons = [BrainCircuit,Lightbulb,BrainCircuit,Zap,Lightbulb,BrainCircuit,Database,MessageSquare,MessageSquare,MessageSquare,BookOpen,Search,ShieldCheck,Scale,Search,Lock,Award,ShieldCheck];
-const rowHeight = 150;
-const milestones: Record<number, string> = {3: 'AI Foundations', 8: 'AI Lingo', 12: 'Using AI', 17: 'Responsible AI'};
-const x = (i: number) => offsets[i % offsets.length];
-const y = (i: number) => 105 + i * rowHeight;
-const segment = (i: number) => `M ${x(i)} ${y(i)} C ${x(i)} ${y(i) + rowHeight / 2}, ${x(i + 1)} ${y(i + 1) - rowHeight / 2}, ${x(i + 1)} ${y(i + 1)}`;
-
-export function LearningPath() {
-  const {student, isUnlocked, hydrated} = useStudent();
-  const [notice, setNotice] = useState('');
-  const nextIndex = lessons.findIndex(lesson => !student.completedLessons.includes(lesson.id));
-  const currentIndex = nextIndex < 0 ? lessons.length : nextIndex;
-  const completed = lessons.filter(lesson => student.completedLessons.includes(lesson.id)).length;
-  const goal = Math.min(100, student.dailyLearningSeconds / 600 * 100);
-  useEffect(() => {
-    if (!hydrated || currentIndex === 0) return;
-    const frame = requestAnimationFrame(() => document.getElementById('current-learning-stop')?.scrollIntoView({behavior: 'instant', block: 'center'}));
-    return () => cancelAnimationFrame(frame);
-  }, [hydrated]);
-  useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(''), 3500);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
-  const week = Array.from({length: 7}, (_, index) => {
-    const date = new Date(); date.setDate(date.getDate() - 6 + index);
-    return {day: 'SMTWTFS'[date.getDay()], key: `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`};
-  });
-  const height = y(lessons.length) + 140;
-  return <div className="journey-page">
-    <header className="journey-header"><div><span className="eyebrow">Your AI journey</span><h1>Learn the language of AI</h1><p>Follow the path from first concepts to responsible practice</p></div><div className="journey-stats" aria-label="Your learning stats"><span><Flame/> {student.streak} day streak</span><span><Zap/> {student.xp} XP</span><span><Heart/> {student.hearts}/{student.maxHearts}</span></div></header>
-    <div className="journey-layout">
-      <section className="adventure-path" aria-label="Complete learning path" style={{height}}>
-        <div className="adventure-intro"><span>Learning path</span><strong>Follow your progress</strong></div>
-        <svg className="adventure-lines" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden="true">{lessons.map((lesson, i) => <path key={lesson.id} d={segment(i)} className={student.completedLessons.includes(lesson.id) ? 'line-complete' : ''}/>)}</svg>
-        {lessons.map((lesson, i) => {
-          const done = student.completedLessons.includes(lesson.id), unlocked = isUnlocked(lesson.id), current = i === currentIndex;
-          const status = done ? 'done' : current ? 'current' : 'locked'; const Icon = lessonIcons[i] || BrainCircuit;
-          return <div key={lesson.id} id={current ? 'current-learning-stop' : undefined} className={`adventure-stop ${status}`} style={{top: y(i), left: `${x(i)}%`}}>
-            {current && <span className="start-flag">Start</span>}
-            {unlocked ? <Link className="adventure-node" href={`/lesson/${lesson.id}`} onClick={() => sessionStorage.setItem('ai-lingo-return-from-lesson', 'true')} aria-label={`${lesson.title}, ${done ? 'review' : 'start lesson'}`}>{done ? <Check/> : <Icon aria-hidden="true"/>}</Link> : <button className="adventure-node" onClick={() => setNotice(`Complete ${lessons[i - 1]?.title ?? 'the previous lesson'} first to unlock ${lesson.title}.`)} aria-label={`${lesson.title}, locked`}><Icon aria-hidden="true"/><Lock className="node-lock" size={14}/></button>}
-            <div className={`adventure-label ${x(i) >= 50 ? 'label-left' : 'label-right'}`}><span className="adventure-unit">{lesson.unit}</span><strong>{lesson.title}</strong><small>{lesson.description}</small>{current ? <Link href={`/lesson/${lesson.id}`} className="adventure-cta" onClick={() => sessionStorage.setItem('ai-lingo-return-from-lesson', 'true')}>Start lesson <span>→</span></Link> : <span className="adventure-status">{done ? '✓ Completed · review' : 'Locked'}</span>}</div>
-            {milestones[i] && <div className="adventure-milestone">{lessons.filter(l => l.unit === lesson.unit).every(l => student.completedLessons.includes(l.id)) ? '✓ Unit complete' : 'Unit milestone'} · {milestones[i]}</div>}
-          </div>;
-        })}
-        <div id={currentIndex === lessons.length ? 'current-learning-stop' : undefined} className="adventure-stop final-stop" style={{top:y(lessons.length),left:`${x(lessons.length)}%`}}>
-          <Link href="/challenge" className="adventure-node" aria-label="AI Lingo final challenge"><Trophy size={36}/></Link>
-          <div className="adventure-label label-left"><span className="adventure-unit">Final destination</span><strong>AI Lingo Final Challenge</strong><small>{completed === lessons.length ? "Your final challenge is ready" : `Complete all ${lessons.length} lessons to continue`}</small><Link href="/challenge" className="adventure-cta">{completed === lessons.length ? 'Start challenge →' : 'View challenge →'}</Link></div>
-        </div>
-      </section>
-      <aside className="journey-rail adventure-rail">
-        <section className="rail-card"><div className="rail-heading"><BrainCircuit/> Overall course progress</div><p>Your journey to AI fluency</p><div className="progress"><span style={{width:`${completed/lessons.length*100}%`}}/></div><b>{completed} of {lessons.length} lessons completed</b></section>
-        <section className="rail-card"><div className="rail-heading"><Zap/> Today&apos;s goal</div><p>10 minutes of focused practice</p><div className="progress"><span style={{width:`${goal}%`}}/></div><b>{formatLearningTime(student.dailyLearningSeconds)} / 10:00 · {Math.floor(goal)}%</b></section>
-        <section className="rail-card"><div className="rail-heading"><Flame/> Learning rhythm</div><p>{student.streak ? `${student.streak} days in a row` : 'Complete a lesson to start your streak'}</p><div className="rail-week">{week.map(({day,key})=><span className={student.activityDates.includes(key)?'active':''} key={key}>{day}<i>{student.activityDates.includes(key)?<Check size={12}/>:null}</i></span>)}</div></section>
-        <section className="rail-card achievement-card"><div className="achievement-mark"><Award size={21}/></div><div><span className="eyebrow">Achievements</span><b>{student.unlockedBadges.length ? `${student.unlockedBadges.length} badges earned` : 'Your first badge awaits'}</b><p>Keep learning to unlock more.</p></div></section>
-        <section className="rail-card"><div className="rail-heading"><BookOpen/> Current milestone</div><p>{nextIndex < 0 ? 'Final challenge' : lessons[nextIndex].unit}</p></section>
-      </aside>
-    </div>
-    {notice && <div className="xp-float" role="status">{notice}</div>}
-  </div>;
+const icons:Record<string,LucideIcon>={
+ 'what-is-ai':BrainCircuit,'machine-learning':Network,'how-ai-learns':Workflow,
+ 'generative-ai':Sparkles,algorithms:Layers3,models:Network,data:Database,
+ prompts:MessageSquareText,tokens:TextCursorInput,'prompt-engineering':FlaskConical,
+ 'ai-for-studying':GraduationCap,'ai-for-research':BookOpen,'fact-checking':SearchCheck,
+ bias:Scale,hallucinations:CircleHelp,privacy:ShieldCheck,copyright:FileCheck2,
+ 'academic-integrity':BookOpenCheck
+};
+const moduleIcons=[BrainCircuit,FlaskConical,ShieldCheck];
+const xAt=(i:number)=>[90,128,90,52][i%4];
+const yAt=(i:number)=>56+i*112;
+function pathFor(count:number){
+ let d='M '+xAt(0)+' '+yAt(0);
+ for(let i=1;i<count;i++){
+  const middle=(yAt(i-1)+yAt(i))/2;
+  d+=' C '+xAt(i-1)+' '+middle+', '+xAt(i)+' '+middle+', '+xAt(i)+' '+yAt(i);
+ }
+ return d;
+}
+export function LearningPath(){
+ const {student,isUnlocked,hydrated}=useStudent();
+ const next=courseLessons.find(l=>!student.completedLessons.includes(l.id));
+ const [selected,setSelected]=useState<string|null>(null);
+ const dialog=useRef<HTMLDialogElement>(null);
+ const count=courseLessons.filter(l=>student.completedLessons.includes(l.id)).length;
+ const chosen=courseLessons.find(l=>l.id===selected)||next;
+ const percent=Math.round(count/courseLessons.length*100);
+ useEffect(()=>{
+  if(!hydrated||sessionStorage.getItem('ai-lingo-return-from-lesson')!=='true')return;
+  sessionStorage.removeItem('ai-lingo-return-from-lesson');
+  const frame=requestAnimationFrame(()=>document.getElementById('roadmap-current')?.scrollIntoView({block:'center',behavior:'instant'}));
+  return ()=>cancelAnimationFrame(frame);
+ },[hydrated]);
+ function selectLesson(id:string){
+  setSelected(id);
+  dialog.current?.showModal();
+ }
+ function starting(){sessionStorage.setItem('ai-lingo-return-from-lesson','true');dialog.current?.close();}
+ function detail(lesson:CourseLesson){
+  const done=student.completedLessons.includes(lesson.id),open=isUnlocked(lesson.id);
+  const previous=courseLessons[courseLessons.findIndex(l=>l.id===lesson.id)-1];
+  const Icon=icons[lesson.id]||BrainCircuit;
+  return <div className="roadmap-detail-content">
+   <div className={'roadmap-detail-visual '+(['foundation','practical','responsible'][learningModules.findIndex(m=>m.units.includes(lesson.unit))]||'foundation')}>
+    <div className="roadmap-detail-icon"><Icon size={25}/></div><DetailArtwork/>
+   </div>
+   <span className="roadmap-eyebrow">{done?'Completed Lesson':open?'Available Lesson':'Locked Lesson'}</span>
+   <h3>{lesson.title}</h3><p>{lesson.description}</p>
+   <div className="roadmap-detail-meta"><span><BookOpen size={15}/> {lesson.unit}</span><span>{lesson.estimatedMinutes} min</span></div>
+   {open?<Link className="btn roadmap-action" href={'/lesson/'+lesson.id} onClick={starting}>{done?'Review Lesson':'Start Lesson'} <ArrowRight size={16}/></Link>
+    :<p className="roadmap-lock-note"><Lock size={16}/> Complete {previous?.title||'the previous lesson'} to unlock.</p>}
+  </div>
+ }
+ return <div className="roadmap-page">
+  <header className="roadmap-header">
+   <div><span className="roadmap-eyebrow">AI Lingo · Learning Path</span><h1>Learn the Language of AI</h1><p>Follow the path from AI fundamentals to confident, responsible classroom use.</p></div>
+   <Link className="btn roadmap-continue" href={next?'/lesson/'+next.id:'/challenge'} onClick={starting}>{next?'Continue Learning':'Final Challenge'} <ArrowRight size={17}/></Link>
+  </header>
+  <div className="roadmap-layout">
+   <div className="roadmap-units" aria-label="Learning Path">
+    {learningModules.map((module,index)=>{
+     const lessons=courseLessons.filter(l=>module.units.includes(l.unit));
+     const done=lessons.filter(l=>student.completedLessons.includes(l.id)).length;
+     const Icon=moduleIcons[index];
+     return <section key={module.slug} className={'roadmap-unit '+['foundation','practical','responsible'][index]}>
+      <header className="roadmap-unit-header">
+       <div className="roadmap-unit-icon"><Icon size={26}/></div>
+       <div className="roadmap-unit-title"><span>Unit {String(index+1).padStart(2,'0')}</span><h2>{module.title}</h2></div>
+       <UnitArtwork unit={index}/>
+       <Link className="roadmap-guide" href={'/modules/'+module.slug}><BookOpen size={16}/> <span>Unit Guide</span></Link>
+      </header>
+      <div className="roadmap-track">
+       <TrackOrnament side="left"/><TrackOrnament side="right"/>
+       <svg className="roadmap-line" viewBox={'0 0 180 '+(lessons.length*112)} preserveAspectRatio="none" aria-hidden="true">
+        <path d={pathFor(lessons.length)} className="roadmap-line-edge"/>
+        <path d={pathFor(lessons.length)} className="roadmap-line-base"/>
+        {lessons.slice(0,-1).map((l,i)=>student.completedLessons.includes(l.id)&&<path key={l.id} d={'M '+xAt(i)+' '+yAt(i)+' C '+xAt(i)+' '+(yAt(i)+56)+', '+xAt(i+1)+' '+(yAt(i)+56)+', '+xAt(i+1)+' '+yAt(i+1)} className="roadmap-line-done"/>)}
+        <path d={pathFor(lessons.length)} className="roadmap-line-center"/>
+       </svg>
+       {lessons.map((lesson,i)=>{
+        const done=student.completedLessons.includes(lesson.id),open=isUnlocked(lesson.id),current=next?.id===lesson.id;
+        const StatusIcon=icons[lesson.id]||BrainCircuit;
+        const state=done?'done':current?'current':open?'available':'locked';
+        return <button key={lesson.id} id={current?'roadmap-current':undefined} type="button" className={'roadmap-row '+state} onClick={()=>selectLesson(lesson.id)} aria-label={lesson.title+', '+(done?'Completed':current?'Current Lesson':open?'Available':'Locked')}>
+         <span className="roadmap-node-slot" style={{'--node-x':xAt(i)/180*100+'%'} as CSSProperties}>
+          <span className="roadmap-node">
+           {done?<Check size={28}/>:<StatusIcon size={28}/>}
+           {!open&&<span className="roadmap-lock"><Lock size={12}/></span>}
+          </span>
+          {current&&<span className="roadmap-start-tag" aria-hidden="true">{count?'Continue':'Start'}</span>}
+          <span className="roadmap-row-label" aria-hidden="true"><strong>{lesson.title}</strong></span>
+         </span>
+        </button>
+       })}
+      </div>
+      <div className="roadmap-unit-footer"><span>{done} of {lessons.length} Lessons Complete</span><div className="progress"><span style={{width:done/lessons.length*100+'%'}}/></div></div>
+     </section>
+    })}
+    <section className="roadmap-finish"><span><Trophy size={25}/></span><div><h2>Final Challenge</h2><p>{count===courseLessons.length?'Your challenge is ready.':'Complete all lessons to unlock the challenge.'}</p></div><Link href="/challenge" className="source">View <ArrowRight size={16}/></Link></section>
+   </div>
+   <aside className="roadmap-sidebar">
+    <section className="roadmap-panel"><div className="roadmap-panel-title"><Zap size={18}/> Course Progress</div>
+     <div className="roadmap-progress-summary">
+      <div className="roadmap-progress-ring" role="img" aria-label={percent+' percent complete'}>
+       <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="32" className="ring-track"/><circle cx="40" cy="40" r="32" className="ring-value" strokeDasharray="201.062" strokeDashoffset={201.062*(1-percent/100)}/></svg>
+       <strong>{percent}%</strong>
+      </div>
+      <div><b>Lessons Complete</b><p>{count} of {courseLessons.length} lessons</p></div>
+     </div>
+     <div className="roadmap-stat-row"><span><Award size={16}/> {student.xp} XP</span><span>{student.streak} Day Streak</span></div>
+    </section>
+    <section className="roadmap-panel"><div className="roadmap-panel-title"><BookOpenCheck size={18}/> {selected?'Selected Lesson':'Up Next'}</div>
+     {chosen?detail(chosen):<div className="roadmap-detail-content"><h3>All Lessons Complete</h3><Link className="btn" href="/challenge">Open Final Challenge</Link></div>}
+    </section>
+    <section className="roadmap-panel roadmap-lab"><div className="roadmap-panel-title"><FlaskConical size={18}/> Practice Lab</div><p>Build a prompt, check a claim and explore tools for schoolwork.</p><Link className="source" href="/lab">Open Practice Lab <ArrowRight size={15}/></Link></section>
+   </aside>
+  </div>
+  <dialog ref={dialog} className="roadmap-dialog" aria-label="Lesson Details" onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>
+   <div className="roadmap-dialog-inner"><button className="roadmap-close" type="button" onClick={()=>dialog.current?.close()} aria-label="Close Lesson Details">×</button>{chosen&&detail(chosen)}</div>
+  </dialog>
+ </div>
 }

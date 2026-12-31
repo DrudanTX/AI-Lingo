@@ -1,4 +1,5 @@
 "use client";
+import {titleCase} from '../../../lib/title-case';
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, BookOpen, Heart, RotateCcw, Lock, HeartCrack, Award, BrainCircuit, Search, Compass } from "lucide-react";
@@ -46,7 +47,7 @@ export default function LessonPage() {
     return (
       <div className="lesson-shell">
         <div className="card celebrate">
-          <h1>Lesson not found.</h1>
+          <h1>Lesson Not Found.</h1>
           <p>That lesson may have moved or does not exist.</p>
           <Link className="btn" href="/">
             Return to Learning Path
@@ -59,7 +60,7 @@ export default function LessonPage() {
       <div className="lesson-shell">
         <div className="card celebrate">
           <div className="big"><Lock size={48} aria-hidden="true"/></div>
-          <h1>Lesson locked</h1>
+          <h1>Lesson Locked</h1>
           <p>Complete the previous lesson to unlock this one.</p>
           <Link className="btn" href="/">
             Return to Learning Path
@@ -79,7 +80,7 @@ export default function LessonPage() {
       <div className="lesson-shell">
         <div className="card celebrate">
           <div className="big"><HeartCrack size={48} aria-hidden="true"/></div>
-          <h1>Out of hearts!</h1>
+          <h1>Out of Hearts!</h1>
           <p>Review the lesson to restore your hearts and try again.</p>
           <button
             className="btn"
@@ -108,8 +109,8 @@ export default function LessonPage() {
           className="card celebrate"
         >
           <div className="big"><Award size={48} aria-hidden="true"/></div>
-          <div className="step-label">LESSON COMPLETE</div>
-          <h1>{lesson.title} complete!</h1>
+          <div className="step-label">Lesson Complete</div>
+          <h1>{lesson.title} Complete!</h1>
           <p>
             You answered{" "}
             <b>
@@ -135,10 +136,10 @@ export default function LessonPage() {
           </p>
           {review && (
             <div className="lesson-review">
-              <h3>Lesson review</h3>
+              <h3>Lesson Review</h3>
               {lesson.questions.map((question) => (
                 <p key={question.id}>
-                  <b>{question.title}</b>
+                  <b>{titleCase(question.title)}</b>
                   <br />
                   {question.explanation}
                 </p>
@@ -157,7 +158,7 @@ export default function LessonPage() {
               className="btn secondary"
               onClick={() => setReview(!review)}
             >
-              <BookOpen size={17} /> {review ? "Hide review" : "Review lesson"}
+              <BookOpen size={17} /> {review ? "Hide Review" : "Review Lesson"}
             </button>
             <button
               className="btn secondary"
@@ -192,7 +193,7 @@ export default function LessonPage() {
         onClick={() => setShowSources(!showSources)}
         aria-expanded={showSources}
       >
-        Sources for this lesson <span>{showSources ? "−" : "+"}</span>
+        Sources for This Lesson <span>{showSources ? "−" : "+"}</span>
       </button>
       {showSources && (
         <div>
@@ -207,7 +208,7 @@ export default function LessonPage() {
             </a>
           ))}
           <Link href={"/sources?unit=" + encodeURIComponent(lesson.unit)}>
-            View all sources →
+            View All Sources →
           </Link>
         </div>
       )}
@@ -237,12 +238,15 @@ export default function LessonPage() {
           animate={{ opacity: 1, x: 0 }}
           className="card lesson-card"
         >
+          <div className="step-label">{lesson.unit} · {lesson.title} · {lesson.estimatedMinutes} Min</div>
           <div className="reading-icon">{current.index === 0 ? <BrainCircuit size={32} aria-hidden="true"/> : current.index === 1 ? <Search size={32} aria-hidden="true"/> : <Compass size={32} aria-hidden="true"/>}</div>
           <div className="step-label">
-            READ · {current.index + 1} OF {lesson.readings.length}
+            Read · {current.index + 1} Of {lesson.readings.length}
           </div>
-          <h1>{card.heading}</h1>
+          <h1>{titleCase(card.heading)}</h1>
           <p>{card.body}</p>
+          {current.index === 0 && <div className="key-idea"><b>Learning objective</b><br/>{lesson.objectives.join(" ")}</div>}
+          {current.index === 0 && lesson.id === "what-is-ai" && <div className="concept-flow" aria-label="Example workflow"><span>Examples</span><span aria-hidden="true">→</span><span>Patterns</span><span aria-hidden="true">→</span><span>Prediction</span></div>}
           <div className="example-box">
             <b>Real-world example</b>
             <br />
@@ -302,9 +306,9 @@ export default function LessonPage() {
           className="card lesson-card"
         >
           <div className="step-label">
-            UNDERSTAND · CHECK {current.index + 1} OF {lesson.questions.length}
+            Understand · Check {current.index + 1} Of {lesson.questions.length}
           </div>
-          <h1>{question.title}</h1>
+          <h1>{titleCase(question.title)}</h1>
           <p>{question.content}</p>
           {options.map((option) => (
             <button
@@ -322,7 +326,7 @@ export default function LessonPage() {
               onClick={() => select(option)}
               aria-pressed={choice === option}
             >
-              {option}
+              {titleCase(option)}
             </button>
           ))}
           {choice && (
@@ -369,8 +373,8 @@ export default function LessonPage() {
         animate={{ opacity: 1, x: 0 }}
         className="card lesson-card"
       >
-        <div className="step-label">APPLY · SHOW YOUR THINKING</div>
-        <h1>{lesson.application.title}</h1>
+        <div className="step-label">Apply · Show Your Thinking</div>
+        <h1>{titleCase(lesson.application.title)}</h1>
         <p>{lesson.application.prompt}</p>
         <AnswerEvaluation lessonId={lesson.id} response={response} onChange={setResponse} onContinue={()=>{award(`answer:${lesson.id}:apply`,20);goNext()}}/>
         {sourcePanel}

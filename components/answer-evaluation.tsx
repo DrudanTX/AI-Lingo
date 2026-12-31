@@ -27,14 +27,14 @@ export function AnswerEvaluation({lessonId,response,onChange,onContinue}:{lesson
   {loading&&<p role="status">Reviewing your answer…</p>}
   {error&&<div className="feedback wrong-feedback" role="alert">{error}</div>}
   {result&&<section className="evaluation-panel" aria-label="Advisory evaluation" aria-live="polite">
-   <div className="evaluation-heading"><div><span className="step-label">Advisory feedback</span><h2>{result.score}/100</h2></div><strong>{result.status}</strong></div>
+   <div className="evaluation-heading"><div><span className="step-label">Advisory Feedback</span><h2>{result.score}/100</h2></div><strong>{result.status}</strong></div>
    {result.criteria.map(c=><div key={c.name} className="evaluation-criterion"><span>{c.name}</span><b>{c.score}/100</b><div className="progress"><span style={{width:c.score+'%'}}/></div></div>)}
-   <h3>What you did well</h3><p>{result.strengths}</p><h3>What to improve</h3><p>{result.missing}</p><p>{result.suggestions}</p>
-   <details><summary>Example of an improved answer</summary><p>{result.example}</p></details>
+   <h3>What You Did Well</h3><p>{result.strengths}</p><h3>What to Improve</h3><p>{result.missing}</p><p>{result.suggestions}</p>
+   <details><summary>Example of an Improved Answer</summary><p>{result.example}</p></details>
   </section>}
   <div className="evaluation-actions">
-   {result?<button className="btn secondary" onClick={()=>setResult(null)}>Try again</button>:<button className="btn" disabled={!ready||loading} onClick={evaluate}>{loading?'Evaluating…':error?'Try again':'Evaluate answer'}</button>}
-   {(result||error)&&<button className="btn" disabled={!ready||loading} onClick={()=>{if(continued.current)return;continued.current=true;onContinue()}}>{result?'Continue':'Continue without feedback'}</button>}
+   {result?<button className="btn secondary" onClick={()=>setResult(null)}>Try Again</button>:<button className="btn" disabled={!ready||loading} onClick={evaluate}>{loading?'Evaluating…':error?'Try Again':'Evaluate Answer'}</button>}
+   {(result||error)&&<button className="btn" disabled={!ready||loading} onClick={()=>{if(continued.current)return;continued.current=true;onContinue()}}>{result?'Continue':'Continue Without Feedback'}</button>}
   </div>
  </div>
 }

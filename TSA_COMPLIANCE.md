@@ -1,22 +1,33 @@
-# TSA Webmaster compliance review
+# TSA Webmaster submission checklist
 
-Review based on the user-provided 2027–2028 national Webmaster guide and the [Washington TSA 2026–27 Webmaster challenge](https://www.washingtontsa.org/high-school-events/webmaster). Statuses are evidence-based and do not constitute certification.
+Review the [Washington TSA Webmaster page](https://www.washingtontsa.org/high-school-events/webmaster) and the [2027–28 national Webmaster guide and rating form](https://www.pca-tsa.org/HS/HS%20-%20Webmaster.pdf) with your advisor. This checklist is a planning aid, not a certification.
 
-| Requirement | Status | Evidence or remaining action |
-| --- | --- | --- |
-| AI learning portal for grades 9–12, foundations, practical use, ethics | Partial | Four units cover these areas. Verify educational accuracy and support for each lesson against sources; requested hands-on tools remain to be implemented. |
-| Gamification and progress | Partial | XP, hearts, badges and browser-local progress exist; full end-to-end verification remains. |
-| Public access without login | Unverified | Application does not implement authentication; verify submitted deployed URL and ongoing availability. |
-| References, source completeness and permissions | Partial | /sources lists research and technology credits. Verify each citation and inventory all assets, licenses and any required written permissions. |
-| Framework documentation | Partial | /sources identifies Next.js and React; versions, full dependency attribution and usage need further review. |
-| Student Copyright Checklist | Missing | Team must supply completed official PDF, at most one page, and link it on /sources. |
-| Resources and AI Reflection | Missing | Team must supply completed official PDF, at most four pages, accurately describing AI use and student work. |
-| Student work log | Missing | Team must supply actual work log in applicable state format. |
-| Generative AI transparency and honor statement | Partial | Public disclosure added; students and advisor must verify it and review applicable TSA general rules. |
-| Originality, copyright, current school year | Unverified | Review development history, source text, permissions and asset provenance with the team. |
-| Cross-browser, mobile, keyboard, visual and link testing | Unverified | Test Chrome, Firefox, Edge and Safari where available, desktop and mobile; record actual results. |
-| All lessons, progression and challenge | Unverified | Test all 18 lessons and complete a full progression flow, including persistence and challenge. |
-| Prompt builder, classifier, hallucination activity and AI tool directory | Missing | Implement and verify requested learning tools, including citations and privacy information. |
-| Interview, eligibility, deadline, attire | Manual | Team and advisor must confirm eligibility, registration, deadline, required attire and interview readiness. |
+## State timeline
 
-Changes made: added preliminary public AI disclosure and clear missing-document notices. These do not replace the official forms. Do not describe the project as competition-ready until outstanding items are resolved and verified.
+- January 21, 2027 virtual competition — submit the public website URL. Washington requires at least three completed, separate pages linked from the home page.
+- March 18, 2027, 5 p.m. — early-entry submission of the completed website, including links to the Student Copyright Checklist and Student Work Log. Confirm upload instructions with the advisor. Only the team captain uploads.
+- Confirm chapter affiliation, registration, qualification and interview details with the advisor.
+
+## Documents to obtain and complete
+
+1. **Student Copyright Checklist** — obtain the current official 2027–28 TSA Forms Appendix from the chapter advisor or TSA Student Member Site. Inventory all text, images, icons, fonts, code and other third-party material. Record sources and licenses, obtain written permissions where required, and complete the official PDF (national maximum one page).
+2. **Resources and AI Reflection** — obtain the official form from the same appendix. National Webmaster specifies a completed PDF of up to four pages. Describe actual tools, prompts or uses, decisions, verification, limitations, ethics and student contributions. Confirm state submission expectations with the advisor.
+3. **Student Work Log** — Washington explicitly requests a link. Obtain the applicable official template or confirm the state format with the advisor. Record actual dates, student initials, tasks and time as work occurs. Reconstruct earlier entries only from evidence such as commits or notes, label uncertainty, and never invent hours.
+4. Obtain any required written permissions and keep evidence with the references. Use a consistent professional citation style.
+
+## Publish documents
+
+Place the completed, advisor-reviewed files in public/documents/ and set each matching `href` in `lib/competition-documents.ts` to its public path, such as `/documents/student-copyright-checklist.pdf`. Use descriptive link labels. Check each link in a signed-out browser. Remove the pending notice once the actual files are available. Avoid exposing unnecessary personal information and confirm identification rules with the advisor.
+
+## Design and testing
+
+- Verify all three learning modules and practical exercises, all 18 lessons, progress persistence and final challenge.
+- Test direct links, keyboard access, reduced motion, mobile layouts and current Chrome, Firefox and Edge. Record actual results and fixes.
+- Keep the deployed URL public and available. Verify it after deployment.
+- Review citations, source dates, permissions and framework credits against the actual project.
+- Prepare each student to explain design decisions, research, testing and their contributions in the semifinal interview.
+- Review the current TSA general rules and AI policy with the advisor. Confirm the disclosure on the References page reflects actual use.
+
+## Artwork to supply
+
+Create original diagrams showing training examples → model → prediction, prompt components, and a claim-verification workflow. Create a small consistent set of achievement badges if desired. Record the creator, date and source in the work log. If using external assets, verify license and permission requirements before adding them to the site.

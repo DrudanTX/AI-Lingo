@@ -1,4 +1,5 @@
 "use client";
+import {titleCase} from '../../lib/title-case';
 import { useState } from "react";
 import { Lock, GraduationCap } from "lucide-react";
 import { challengeQuestions } from "../../lib/data";
@@ -64,7 +65,7 @@ export default function Challenge() {
     return (
       <div className="card celebrate">
         <div className="big"><GraduationCap size={48} aria-hidden="true"/></div>
-        <h1 className="page-title">{overall}% AI FLUENCY</h1>
+        <h1 className="page-title">{overall}% AI Fluency</h1>
         <p className="page-sub">
           {passed
             ? "You've become AI Fluent!"
@@ -86,7 +87,7 @@ export default function Challenge() {
             style={{ marginTop: 22 }}
             onClick={() => completeChallenge(passed)}
           >
-            {passed ? "Claim your achievement" : "Save this attempt"}
+            {passed ? "Claim Your Achievement" : "Save This Attempt"}
           </button>
         )}
       </div>
@@ -115,8 +116,8 @@ export default function Challenge() {
         </b>
       </div>
       <div className="card lesson-card">
-        <div className="step-label">FINAL CHALLENGE · {labels[q.category]}</div>
-        <h1>{q.question}</h1>
+        <div className="step-label">Final Challenge · {labels[q.category]}</div>
+        <h1>{titleCase(q.question)}</h1>
         {q.options.map((option, i) => (
           <button
             className={
@@ -132,7 +133,7 @@ export default function Challenge() {
             onClick={() => choose(i)}
             key={option}
           >
-            {option}
+            {titleCase(option)}
           </button>
         ))}
         {selected !== null && (
@@ -153,8 +154,8 @@ export default function Challenge() {
             onClick={advance}
           >
             {index === challengeQuestions.length - 1
-              ? "See results →"
-              : "Next scenario →"}
+              ? "See Results →"
+              : "Next Scenario → "}
           </button>
         </div>
       </div>

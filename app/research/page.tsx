@@ -1,3 +1,12 @@
 'use client';
-import {useState} from 'react';import {ArrowLeft} from 'lucide-react';import {research,ResearchArticle} from '../../lib/data';
-export default function Research(){const [category,setCategory]=useState('All');const [article,setArticle]=useState<ResearchArticle|null>(null);const categories=['All',...new Set(research.map(a=>a.category))];if(article)return <article className="card article-detail"><button className="btn secondary" onClick={()=>setArticle(null)}><ArrowLeft size={17}/> Back to Research</button><div className="step-label" style={{marginTop:24}}>{article.category}</div><h1 className="page-title">{article.title}</h1><p className="page-sub">{article.summary}</p><p>{article.body}</p><h3>Key takeaways</h3><ul>{article.takeaways.map(t=><li key={t}>{t}</li>)}</ul><a className="source" href={article.source.url} target="_blank" rel="noreferrer">Source: {article.source.label} ↗</a></article>;const visible=category==='All'?research:research.filter(a=>a.category===category);return <><h1 className="page-title">Research Center</h1><p className="page-sub">Evidence-based guides for curious, critical AI learners.</p><div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:22}}>{categories.map(c=><button className={'btn '+(c===category?'':'secondary')} style={{padding:'9px 13px',fontSize:13}} key={c} onClick={()=>setCategory(c)}>{c}</button>)}</div><div className="grid">{visible.map(item=><article className="card article" key={item.id}><div className="step-label">{item.category}</div><h3>{item.title}</h3><p>{item.summary}</p><button className="btn secondary" onClick={()=>setArticle(item)}>Read brief →</button></article>)}</div></>}
+import {titleCase} from '../../lib/title-case';
+import {useState} from 'react';
+import Link from 'next/link';
+import {research} from '../../lib/data';
+export default function Research(){
+ const [category,setCategory]=useState('All');
+ const categories=['All',...new Set(research.map(a=>a.category))];
+ return <><h1 className="page-title">Research Center</h1><p className="page-sub">Explore evidence and apply it to schoolwork.</p>
+ <div className="source-filters" style={{marginTop:20}}>{categories.map(c=><button key={c} className={c===category?'selected':''} aria-pressed={c===category} onClick={()=>setCategory(c)}>{titleCase(c)}</button>)}</div>
+ <div className="grid">{research.filter(a=>category==='All'||a.category===category).map(a=><article className="card article" key={a.id}><div className="step-label">{a.category}</div><h3>{titleCase(a.title)}</h3><p>{a.summary}</p><Link className="btn secondary" href={'/research/'+a.id}>Read Brief →</Link></article>)}</div></>
+}

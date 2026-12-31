@@ -24,12 +24,20 @@ export default function Profile() {
   const toward = level.next
     ? Math.round(((student.xp - level.min) / (level.next - level.min)) * 100)
     : 100;
+  const badgeProgress:Record<string,[number,number]> = {
+    beginner:[lessons.slice(0,4).filter(l=>student.completedLessons.includes(l.id)).length,4],
+    lingo:[Math.min(student.learnedVocabulary.length,10),10],
+    prompt:[Number(student.completedLessons.includes("prompt-engineering")),1],
+    fact:[["fact-checking","hallucinations"].filter(id=>student.completedLessons.includes(id)).length,2],
+    guardian:[lessons.filter(l=>l.unit==="Responsible AI"&&student.completedLessons.includes(l.id)).length,lessons.filter(l=>l.unit==="Responsible AI").length],
+    fluent:[Number(student.finalChallengeCompleted),1]
+  };
   return (
     <>
       <div className="profile-hero">
         <div>
           <div className="step-label" style={{ color: "#d9d6ff" }}>
-            LEVEL {level.level}
+            Level {level.level}
           </div>
           <h1>{level.title}</h1>
           <p>
@@ -42,29 +50,29 @@ export default function Profile() {
         <div style={{ fontSize: 20, fontWeight: 600 }}><Zap size={18} aria-hidden="true"/> {student.xp} XP</div>
       </div>
       <div className="card" style={{ marginTop: 18 }}>
-        <div className="step-label">LEVEL PROGRESS</div>
+        <div className="step-label">Level Progress</div>
         <div className="progress" style={{ marginTop: 10 }}>
           <span style={{ width: toward + "%" }} />
         </div>
       </div>
       <div className="metrics">
         <div className="card metric">
-          <Flame color="#ff7a45" fill="#ff7a45" /> {student.streak} DAY STREAK
-          <span>Active learning days</span>
+          <Flame color="#ff7a45" fill="#ff7a45" /> {student.streak} Day Streak
+          <span>Active Learning Days</span>
         </div>
         <div className="card metric">
           <Heart color="#f25c6b" fill="#f25c6b" /> {student.hearts}/
-          {student.maxHearts} HEARTS<span>Ready to learn</span>
+          {student.maxHearts} Hearts<span>Ready to Learn</span>
         </div>
         <div className="card metric">
           <Target size={18} aria-hidden="true"/> {formatLearningTime(student.dailyLearningSeconds)} / 10:00
-          <span>Learning time today</span>
+          <span>Learning Time Today</span>
         </div>
       </div>
-      <div className="card" style={{marginBottom: 20}}><h2>Learning time</h2><p>Total: {formatLearningTime(student.totalLearningSeconds)}</p><p>Recent activity</p>{Object.entries(student.learningHistory).sort(([a],[b])=>b.localeCompare(a)).slice(0,7).map(([date,seconds])=><p key={date}>{date}: {formatLearningTime(seconds)}</p>)}</div>
+      <div className="card" style={{marginBottom: 20}}><h2>Learning Time</h2><p>Total: {formatLearningTime(student.totalLearningSeconds)}</p><p>Recent activity</p>{Object.entries(student.learningHistory).sort(([a],[b])=>b.localeCompare(a)).slice(0,7).map(([date,seconds])=><p key={date}>{date}: {formatLearningTime(seconds)}</p>)}</div>
       <div className="card">
-        <div className="step-label">COURSE PROGRESS</div>
-        <h2 style={{ margin: "8px 0" }}>Your AI journey</h2>
+        <div className="step-label">Course Progress</div>
+        <h2 style={{ margin: "8px 0" }}>Your AI Journey</h2>
         <div className="progress">
           <span style={{ width: pct + "%" }} />
         </div>
@@ -75,7 +83,7 @@ export default function Profile() {
           completed: {student.completedChallenges}
         </p>
       </div>
-      <div className="unit-title">BADGES</div>
+      <div className="unit-title">Badges</div>
       <div className="grid">
         {badges.map(([id, Icon, n, d]) => (
           <div
@@ -92,19 +100,20 @@ export default function Profile() {
                 : "Locked · "}
               {d}
             </p>
+            {badgeProgress[id] && <><div className="progress"><span style={{width:Math.min(100,badgeProgress[id][0]/badgeProgress[id][1]*100)+"%"}}/></div><small>{badgeProgress[id][0]} / {badgeProgress[id][1]} milestones</small></>}
           </div>
         ))}
       </div>
-      <div className="unit-title">SETTINGS</div>
+      <div className="unit-title">Settings</div>
       <div className="card" style={{maxWidth:620,marginBottom:16}}>
-        <h3 style={{marginTop:0}}>Getting started</h3>
+        <h3 style={{marginTop:0}}>Getting Started</h3>
         <p className="page-sub">Revisit the introduction to AI Lingo.</p>
-        <button className="btn secondary" onClick={()=>{saveOnboarding(initialOnboarding);router.push('/onboarding')}}>Replay onboarding</button>
+        <button className="btn secondary" onClick={()=>{saveOnboarding(initialOnboarding);router.push('/onboarding')}}>Replay Onboarding</button>
       </div>
       <div className="card" style={{ maxWidth: 620 }}>
         {confirming ? (
           <>
-            <h3 style={{ marginTop: 0 }}>Reset all progress?</h3>
+            <h3 style={{ marginTop: 0 }}>Reset All Progress?</h3>
             <p className="page-sub">
               This will permanently reset your AI Lingo progress on this
               browser.
@@ -130,7 +139,7 @@ export default function Profile() {
           </>
         ) : (
           <>
-            <h3 style={{ marginTop: 0 }}>Start fresh</h3>
+            <h3 style={{ marginTop: 0 }}>Start Fresh</h3>
             <p className="page-sub">Reset your local learning progress.</p>
             <button
               className="btn secondary"

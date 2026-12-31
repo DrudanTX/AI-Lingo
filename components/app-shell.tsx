@@ -3,6 +3,7 @@ import {
   BrainCircuit,
   BookOpen,
   Home,
+  FlaskConical,
   LibraryBig,
   ScrollText,
   Trophy,
@@ -12,7 +13,8 @@ import { usePathname } from "next/navigation";
 import { StudentProvider } from "../lib/student";
 const links = [
   ["/", "Learn", Home],
-  ["/lingo", "Lingo", BookOpen],
+  ["/lab", "Practice Lab", FlaskConical],
+  ["/lingo", "Glossary", BookOpen],
   ["/research", "Research", LibraryBig],
   ["/sources", "References", ScrollText],
   ["/profile", "Profile", Trophy],
@@ -36,7 +38,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={href}
                 href={href}
-                className={path === href ? "active" : ""}
+                className={path === href || (href === "/" && (path.startsWith("/lesson/") || path.startsWith("/modules/") || path === "/challenge")) ? "active" : ""}
               >
                 <Icon size={18} />
                 <span>{label}</span>
@@ -45,7 +47,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
           <div className="mini">
             <span className="mini-dot" />
-            Daily goal <b>10 minutes</b>
+            Daily Goal <b>10 Minutes</b>
           </div>
         </aside>
         <main className="main">{children}</main>
@@ -54,7 +56,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               key={href}
               href={href}
-              className={path === href ? "active" : ""}
+              className={path === href || (href === "/" && (path.startsWith("/lesson/") || path.startsWith("/modules/") || path === "/challenge")) ? "active" : ""}
             >
               <Icon />
               <span>{label}</span>

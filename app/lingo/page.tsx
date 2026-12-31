@@ -1,6 +1,7 @@
 "use client";
+import {titleCase} from '../../lib/title-case';
 import { useState } from "react";
-import { BookCheck, Lock } from "lucide-react";
+import { BookCheck, Lock, Search } from "lucide-react";
 import { vocabulary } from "../../lib/data";
 import { useStudent } from "../../lib/student";
 
@@ -12,6 +13,7 @@ export default function Lingo() {
     [earned, setEarned] = useState(0),
     [review, setReview] = useState(false),
     [reviewIndex, setReviewIndex] = useState(0);
+  const [query, setQuery] = useState("");
   const complete = vocabulary.every((v) =>
     student.learnedVocabulary.includes(v.id),
   );
@@ -46,28 +48,28 @@ export default function Lingo() {
           .map((v) => v.term),
       ]
     : [];
+  if (word) { const shift = (vocabulary.findIndex(v=>v.id===word.id)+1)%options.length; options.push(...options.splice(0,shift)); }
   return (
     <>
-      <h1 className="page-title">AI Lingo</h1>
+      <h1 className="page-title">AI Glossary</h1>
       <p className="page-sub">
         Build a vocabulary for thinking clearly about AI.
       </p>
       {complete && !review && !wordId ? (
         <div className="card">
-          <h2>Collection complete!</h2>
+          <h2>Collection Complete!</h2>
           <p>You learned all {vocabulary.length} terms.</p>
           <button className="btn" onClick={startReview}>
-            Review vocabulary
+            Review Vocabulary
           </button>
         </div>
       ) : (
         word && (
           <div className="card" style={{ maxWidth: 760 }}>
             <div className="step-label">
-              {review ? "REVIEW" : "TODAY’S WORD"}
+              {review ? "Review" : "Today’s Word"}
             </div>
-            <div className="word">{word.term.toUpperCase()}</div>
-            <p>{word.definition}</p>
+            <h2>Vocabulary Practice</h2>
             <div
               style={{
                 marginTop: 25,
@@ -98,12 +100,12 @@ export default function Lingo() {
                   }}
                   aria-pressed={selected === option}
                 >
-                  {option}
+                  {titleCase(option)}
                 </button>
               ))}
               {!checked ? (
                 <button className="btn" disabled={!selected} onClick={submit}>
-                  Check answer
+                  Check Answer
                 </button>
               ) : (
                 <>
@@ -130,7 +132,7 @@ export default function Lingo() {
                           }
                     }
                   >
-                    {selected === word.term ? "Next word →" : "Try again"}
+                    {selected === word.term ? "Next Word →" : "Try Again"}
                   </button>
                 </>
               )}
@@ -139,11 +141,12 @@ export default function Lingo() {
         )
       )}
       <div className="unit-title">
-        YOUR AI LINGO COLLECTION · {student.learnedVocabulary.length} /{" "}
-        {vocabulary.length} LEARNED
+        Your AI Lingo Collection · {student.learnedVocabulary.length} /{" "}
+        {vocabulary.length} Learned
       </div>
+      <label className="source-search"><Search size={18}/><input aria-label="Search glossary" placeholder="Search terms or definitions" value={query} onChange={e=>setQuery(e.target.value)}/></label>
       <div className="grid">
-        {vocabulary.map((v) => (
+        {vocabulary.filter(v=>(v.term+" "+v.definition).toLowerCase().includes(query.toLowerCase())).map((v) => (
           <div
             className={
               "badge " +
@@ -156,7 +159,7 @@ export default function Lingo() {
             </div>
             <h3>{v.term}</h3>
             <p>{v.definition}</p>
-            {student.learnedVocabulary.includes(v.id) && (
+            {(
               <p style={{ marginTop: 9 }}>
                 <b>Example:</b> {v.example}
               </p>
