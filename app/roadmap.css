@@ -32,7 +32,7 @@
  background-image:linear-gradient(115deg,var(--unit-soft),#ffffffb0),radial-gradient(var(--unit-border) 1px,transparent 1px);
  background-size:auto,16px 16px;
 }
-.roadmap-unit-icon,.roadmap-detail-icon,.roadmap-finish>span{
+.roadmap-unit-icon,.roadmap-detail-icon,.roadmap-finish>span:first-child{
  display:grid;place-items:center;flex-shrink:0;width:46px;height:46px;border-radius:13px;
  background:#fff;color:var(--unit,var(--accent-ink));border:1px solid var(--unit-border,var(--line));
 }
@@ -117,8 +117,10 @@
 .roadmap-lock-note{display:flex;gap:var(--space-2);align-items:flex-start;background:#f1f4f2;padding:var(--space-3);border-radius:9px}
 .roadmap-lab .source{margin-top:var(--space-3)}
 .roadmap-finish{display:flex;align-items:center;gap:var(--space-3);background:linear-gradient(120deg,#fff9e6,#fff)}
-.roadmap-finish>span{background:#fff5d7;color:#876315;border-color:#e7d29a}
+.roadmap-finish>span:first-child{background:#fff5d7;color:#876315;border-color:#e7d29a}
 .roadmap-finish>div{flex:1}.roadmap-finish h2{font-size:19px;margin:0 0 var(--space-1)}.roadmap-finish p{font-size:13px}
+.roadmap-finish{background:linear-gradient(120deg,#fff8e5,#fffdf7);border-color:#ead8a7}.roadmap-finish>span:first-child{background:#fff5d7;color:#876315;border-color:#e7d29a}
+.roadmap-challenge-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:160px;padding:10px 14px;border:1px solid #c69d3a;border-radius:10px;background:linear-gradient(180deg,#f4d981,#eac45e);box-shadow:0 2px 0 #c9a444;color:#654b0b;font-size:13px;font-weight:700;white-space:nowrap;flex-shrink:0;transition:transform .16s,box-shadow .16s}.roadmap-challenge-button:hover{transform:translateY(-1px);box-shadow:0 3px 0 #c9a444}.roadmap-challenge-button.disabled{border-color:#deded7;background:linear-gradient(180deg,#eeefeb,#e5e7e3);box-shadow:0 2px 0 #d3d6d1;color:#858d89;cursor:not-allowed}.roadmap-challenge-button.disabled:hover{transform:none;box-shadow:0 2px 0 #d3d6d1}
 .roadmap-dialog{width:min(400px,calc(100% - 32px));border:1px solid var(--line);border-radius:18px;padding:0;color:var(--ink);background:#fff;box-shadow:0 20px 70px #17212b33}
 .roadmap-dialog::backdrop{background:#17212b66}.roadmap-dialog-inner{padding:var(--space-5);position:relative}
 .roadmap-close{position:absolute;right:var(--space-4);top:var(--space-4);width:32px;height:32px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--secondary);font-size:22px;line-height:1}

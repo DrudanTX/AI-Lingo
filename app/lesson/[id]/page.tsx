@@ -1,6 +1,6 @@
 "use client";
 import {titleCase} from '../../../lib/title-case';
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, BookOpen, Heart, RotateCcw, Lock, HeartCrack, Award } from "lucide-react";
 import Link from "next/link";
@@ -19,8 +19,12 @@ export default function LessonPage() {
   const router = useRouter();
   const lesson = courseLessons.find((item) => item.id === id);
   const ReadingIcon = lesson ? lessonIcons[lesson.id] || BookOpen : BookOpen;
-  const { student, isUnlocked, answer, award, completeLesson, restoreHearts } =
+  const { student, isUnlocked, answer, award, completeLesson, restoreHearts, hydrated } =
     useStudent();
+  const unlocked = lesson ? isUnlocked(lesson.id) : false;
+  useEffect(() => {
+    if (hydrated && lesson && !unlocked) router.replace("/");
+  }, [hydrated, lesson, router, unlocked]);
   const items = useMemo<Item[]>(
     () =>
       lesson
@@ -58,19 +62,7 @@ export default function LessonPage() {
         </div>
       </div>
     );
-  if (!isUnlocked(lesson.id))
-    return (
-      <div className="lesson-shell">
-        <div className="card celebrate">
-          <div className="big"><Lock size={48} aria-hidden="true"/></div>
-          <h1>Lesson Locked</h1>
-          <p>Complete the previous lesson to unlock this one.</p>
-          <Link className="btn" href="/">
-            Return to Learning Path
-          </Link>
-        </div>
-      </div>
-    );
+  if (!hydrated || !unlocked) return null;
   const current = items[step];
   const done = step >= items.length;
   const goNext = () => {

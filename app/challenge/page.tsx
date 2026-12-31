@@ -1,7 +1,8 @@
 "use client";
 import {titleCase} from '../../lib/title-case';
-import { useState } from "react";
-import { Lock, GraduationCap } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { GraduationCap } from "lucide-react";
 import { challengeQuestions } from "../../lib/data";
 import { courseLessons as lessons } from "../../lib/course";
 import { useStudent } from "../../lib/student";
@@ -12,35 +13,16 @@ const labels: Record<string, string> = {
   ethics: "AI Ethics",
 };
 export default function Challenge() {
-  const { student, completeChallenge } = useStudent();
+  const { student, completeChallenge, hydrated } = useStudent();
+  const router = useRouter();
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [answers, setAnswers] = useState<number[]>([]);
   const unlocked = student.completedLessons.length === lessons.length;
-  if (!unlocked)
-    return (
-      <div className="card challenge-gate">
-        <div className="big"><Lock size={48} aria-hidden="true"/></div>
-        <h1 className="page-title">AI Lingo Final Challenge</h1>
-        <p className="page-sub">
-          Complete all required lessons to unlock the AI Lingo Final Challenge.
-        </p>
-        <div
-          className="progress"
-          style={{ maxWidth: 430, margin: "20px auto" }}
-        >
-          <span
-            style={{
-              width:
-                (student.completedLessons.length / lessons.length) * 100 + "%",
-            }}
-          />
-        </div>
-        <b>
-          {student.completedLessons.length} of {lessons.length} lessons complete
-        </b>
-      </div>
-    );
+  useEffect(() => {
+    if (hydrated && !unlocked) router.replace("/");
+  }, [hydrated, router, unlocked]);
+  if (!hydrated || !unlocked) return null;
   const done = index === challengeQuestions.length;
   if (done) {
     const scores = Object.keys(labels).map((category) => {

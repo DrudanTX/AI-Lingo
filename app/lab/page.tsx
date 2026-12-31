@@ -3,11 +3,11 @@ import {titleCase} from '../../lib/title-case';
 import {useStudent} from '../../lib/student';
 import {labTools} from '../../lib/lab-tools';
 import {useState} from 'react';
-import {PenLine, SearchCheck, ShieldCheck, Wrench, ExternalLink} from 'lucide-react';
+import {PenLine, SearchCheck, ShieldCheck, Wrench, ExternalLink, Lock} from 'lucide-react';
 import Link from 'next/link';
 
 export default function Lab(){
- const {recordAchievement}=useStudent();
+ const {recordAchievement,isUnlocked}=useStudent();
  const [completedPrompt,setCompletedPrompt]=useState(false);
  const [task,setTask]=useState(''),[context,setContext]=useState(''),[format,setFormat]=useState('');
  const [claim,setClaim]=useState(''),[evidence,setEvidence]=useState(''),[ethics,setEthics]=useState('');
@@ -28,7 +28,7 @@ export default function Lab(){
     onClick={()=>{recordAchievement('lab-prompt');setCompletedPrompt(true)}}>Complete Prompt</button>
    {completedPrompt&&<p role="status">Prompt completed. Review it before using it with an approved tool.</p>}
    <p>Before using the prompt, remove private information and check whether your teacher permits this use. Review any response for accuracy.</p>
-   <Link className="source" href="/lesson/prompt-engineering">Related Lesson · Prompt Engineering →</Link>
+   {isUnlocked('prompt-engineering')?<Link className="source" href="/?lesson=prompt-engineering">Related Lesson · Prompt Engineering <ExternalLink size={13}/></Link>:<span className="lab-locked-lesson">Related Lesson · Prompt Engineering <span><Lock size={13}/> Locked</span></span>}
   </section>
   <section id="verify" className="card lab-section"><div className="lab-title"><SearchCheck/><div><h2>Verify an AI Claim</h2></div></div>
    <p>A fictional chatbot says, “All machine learning systems need labeled data.” Identify the issue and choose how to verify it.</p>

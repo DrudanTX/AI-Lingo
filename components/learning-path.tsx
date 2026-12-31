@@ -1,7 +1,7 @@
 'use client';
 import {useEffect, useRef, useState, type CSSProperties} from 'react';
 import Link from 'next/link';
-import {ArrowRight, Award, BookOpen, BookOpenCheck, CircleHelp, Check, Clock3, Flame, Lock, Target, Trophy, Zap} from 'lucide-react';
+import {ArrowRight, Award, BookOpen, BookOpenCheck, CircleHelp, Check, Clock3, Flame, Lock, LockOpen, Target, Trophy, Zap} from 'lucide-react';
 import {lessonIcons as icons, moduleIcons, moduleThemes} from './learning-icons';
 import {courseLessons, type CourseLesson} from '../lib/course';
 import {learningModules} from '../lib/modules';
@@ -170,7 +170,7 @@ export function LearningPath(){
       <div className="roadmap-unit-footer"><span>{done} of {lessons.length} Lessons Complete</span><div className="progress"><span style={{width:done/lessons.length*100+'%'}}/></div></div>
      </section>
     })}
-    <section className="roadmap-finish"><span><Trophy size={25}/></span><div><h2>Final Challenge</h2><p>{count===courseLessons.length?'Your challenge is ready.':'Complete all lessons to unlock the challenge.'}</p></div><Link href="/challenge" className="source">View <ArrowRight size={16}/></Link></section>
+    <section className={'roadmap-finish'+(count===courseLessons.length?'':' locked')}><span><Trophy size={25}/></span><div><h2>Final Challenge</h2><p>{count===courseLessons.length?'Your challenge is ready.':'Complete all lessons to unlock the challenge.'}</p></div>{count===courseLessons.length?<Link href="/challenge" className="roadmap-challenge-button"><LockOpen size={15}/> Start Challenge</Link>:<span className="roadmap-challenge-button disabled" aria-disabled="true"><Lock size={15}/> Start Challenge</span>}</section>
    </div>
    <aside ref={sidebar} className="roadmap-sidebar" aria-label="Learning Overview">
     <section className="roadmap-panel"><div className="roadmap-panel-title"><Zap size={18}/> Course Progress</div>
