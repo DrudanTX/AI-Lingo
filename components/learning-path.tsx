@@ -90,7 +90,6 @@ export function LearningPath(){
        <Link className="roadmap-guide" href={'/modules/'+module.slug}><BookOpen size={16}/> <span>Unit Guide</span></Link>
       </header>
       <div className="roadmap-track">
-       {index===0&&<span className="roadmap-track-hint">Select a Circle to View Lesson Details</span>}
        <TrackOrnament side="left"/><TrackOrnament side="right"/>
        <svg className="roadmap-line" viewBox={'0 0 180 '+(lessons.length*120)} preserveAspectRatio="none" aria-hidden="true">
         <path d={pathFor(lessons.length)} className="roadmap-line-edge"/>

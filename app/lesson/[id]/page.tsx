@@ -12,6 +12,7 @@ type Item =
   | { kind: "read"; index: number }
   | { kind: "question"; index: number }
   | { kind: "apply" };
+
 export default function LessonPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();

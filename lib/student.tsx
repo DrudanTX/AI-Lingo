@@ -16,6 +16,7 @@ import { goalStreak, qualifiesForGoal } from "./goal-streak";
 import { AchievementToast } from "../components/achievement-toast";
 import { DEFAULT_DAILY_GOAL, isDailyGoal } from "./daily-goal";
 import { initialOnboarding, migrateOnboarding, type OnboardingProgress } from "./onboarding";
+import { CircleCheck, Clock3 } from "lucide-react";
 
 export type StudentState = {
   xp: number;
@@ -39,6 +40,7 @@ export type StudentState = {
   totalLearningSeconds: number;
   learningActivityDate: string;
   learningHistory: Record<string, number>;
+  lessonLearningSeconds: Record<string, number>;
   onboarding: OnboardingProgress;
 };
 export const initialStudent: StudentState = {
@@ -63,6 +65,7 @@ export const initialStudent: StudentState = {
   totalLearningSeconds: 0,
   learningActivityDate: "",
   learningHistory: {},
+  lessonLearningSeconds: {},
   onboarding: initialOnboarding,
 };
 const STORAGE_KEY = "ai-lingo-state";
@@ -70,6 +73,66 @@ const dateKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export const formatLearningTime = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+
+function LessonTimeSummary({
+  lessonId,
+  totalSeconds,
+  todaySeconds,
+  goalMinutes,
+}: {
+  lessonId: string;
+  totalSeconds: number;
+  todaySeconds: number;
+  goalMinutes: number;
+}) {
+  const [sessionSeconds, setSessionSeconds] = useState(0);
+  useEffect(() => {
+    let lastTick = Date.now();
+    const countSessionTime = () => {
+      const now = Date.now();
+      if (
+        document.visibilityState === "visible" &&
+        document.hasFocus()
+      ) {
+        setSessionSeconds((seconds) => seconds + (now - lastTick) / 1000);
+      }
+      lastTick = now;
+    };
+    const timer = window.setInterval(countSessionTime, 1000);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [lessonId]);
+
+  const goalSeconds = goalMinutes * 60;
+  const goalProgress = Math.min(100, (todaySeconds / goalSeconds) * 100);
+  const goalReached = todaySeconds >= goalSeconds;
+  return (
+    <aside className="lesson-time-summary" aria-label="Learning time">
+      <div className="lesson-time-heading">
+        <Clock3 size={17} aria-hidden="true" />
+        <span>Learning Time</span>
+      </div>
+      <div className="lesson-time-daily">
+        <div className="lesson-time-daily-label">
+          <span>Today</span>
+          <strong>{formatLearningTime(todaySeconds)} / {formatLearningTime(goalSeconds)}</strong>
+        </div>
+        <div className="lesson-time-track" role="progressbar" aria-label="Daily goal progress" aria-valuemin={0} aria-valuemax={goalSeconds} aria-valuenow={Math.min(todaySeconds, goalSeconds)}>
+          <span className={goalReached ? "reached" : ""} style={{ width: `${goalProgress}%` }} />
+        </div>
+      </div>
+      <div className="lesson-time-splits">
+        <div><span>Total Lesson Time</span><strong>{formatLearningTime(totalSeconds)}</strong></div>
+        <div><span>This Session</span><strong>{formatLearningTime(sessionSeconds)}</strong></div>
+      </div>
+      <div className={`lesson-goal-state${goalReached ? " reached" : ""}`}>
+        {goalReached ? <><CircleCheck size={15} aria-hidden="true" /> Daily Goal Reached</> : <>{formatLearningTime(Math.max(0, goalSeconds - todaySeconds))} to Daily Goal</>}
+      </div>
+    </aside>
+  );
+}
+
 export const levelMilestones = [
   { level: 1, title: "AI Curious", min: 0, next: 500 },
   { level: 2, title: "AI Explorer", min: 500, next: 1000 },
@@ -119,6 +182,10 @@ function parsed(value: string | null): StudentState {
       learningHistory:
         raw.learningHistory && typeof raw.learningHistory === "object"
           ? raw.learningHistory
+          : {},
+      lessonLearningSeconds:
+        raw.lessonLearningSeconds && typeof raw.lessonLearningSeconds === "object"
+          ? raw.lessonLearningSeconds
           : {},
       completedLessons: Array.isArray(raw.completedLessons)
         ? raw.completedLessons
@@ -216,14 +283,31 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
       state.current.completedLessons.length < lessons.length
     )
       eligible = false;
+    const activeLessonId = pathname.startsWith("/lesson/")
+      ? pathname.split("/")[2] || null
+      : null;
+    if (activeLessonId) {
+      const lessonIndex = lessons.findIndex((lesson) => lesson.id === activeLessonId);
+      if (
+        lessonIndex < 0 ||
+        (lessonIndex > 0 &&
+          !state.current.completedLessons.includes(lessons[lessonIndex - 1].id))
+      )
+        eligible = false;
+    }
     const accrue = (from: number, to: number) => {
       if (to <= from) return;
       update((s) => {
         let next = {
           ...s,
           learningHistory: { ...s.learningHistory },
+          lessonLearningSeconds: { ...s.lessonLearningSeconds },
           awardedRewards: [...s.awardedRewards],
         };
+        if (activeLessonId) {
+          next.lessonLearningSeconds[activeLessonId] =
+            (next.lessonLearningSeconds[activeLessonId] || 0) + (to - from) / 1000;
+        }
         let cursor = from;
         while (cursor < to) {
           const day = new Date(cursor);
@@ -252,7 +336,8 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
     let release: (() => void) | undefined;
     const tick = () => {
       const now = Date.now();
-      const end = Math.min(now, lastActivity + 90000);
+      // A focused lesson visit counts continuously, including quiet reading time.
+      const end = activeLessonId ? now : Math.min(now, lastActivity + 90000);
       if (
         ownsLock &&
         eligible &&
@@ -463,6 +548,23 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
   return (
     <C.Provider value={api}>
       {children}
+      {pathname.startsWith("/lesson/") && (() => {
+        const lessonId = pathname.split("/")[2] || "";
+        const lessonIndex = lessons.findIndex((lesson) => lesson.id === lessonId);
+        const unlocked = lessonIndex === 0 || (
+          lessonIndex > 0 &&
+          student.completedLessons.includes(lessons[lessonIndex - 1].id)
+        );
+        return lessonIndex >= 0 && unlocked ? (
+          <LessonTimeSummary
+            key={lessonId}
+            lessonId={lessonId}
+            totalSeconds={student.lessonLearningSeconds[lessonId] || 0}
+            todaySeconds={student.dailyLearningSeconds}
+            goalMinutes={student.dailyGoalMinutes}
+          />
+        ) : null;
+      })()}
       {achievementQueue[0] && <AchievementToast key={achievementQueue[0]}
         id={achievementQueue[0]} onDismiss={dismissAchievement}/>}
     </C.Provider>

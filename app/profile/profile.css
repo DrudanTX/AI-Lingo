@@ -84,21 +84,21 @@
 .profile-badge-progress small{font-size:11px;line-height:1;color:var(--secondary);white-space:nowrap}
 .profile-badge.earned .profile-progress span{background:var(--green)}
 .profile-settings-grid{
- display:block;padding:10px 24px;border:1px solid #d8e1df;border-radius:18px;
+ display:block;padding:4px 22px;border:1px solid #d8e1df;border-radius:18px;
  background:var(--surface);
  box-shadow:0 2px 8px #203b5b08;
 }
 .profile-setting{
  display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,250px);
- align-items:center;gap:28px;padding:23px 2px;min-width:0;
+ align-items:center;gap:20px;padding:14px 2px;min-width:0;
 }
 .profile-setting+.profile-setting{border-top:1px solid #dce4e1}
-.profile-setting-main{display:flex;align-items:center;gap:16px;min-width:0}
+.profile-setting-main{display:flex;align-items:center;gap:16px;min-width:0;transform:translateY(-5px)}
 .profile-setting-main>div{min-width:0}
-.profile-setting-main p{font-size:14px;line-height:1.5;margin-top:6px}
+.profile-setting-main p{font-size:14px;line-height:1.4;margin-top:1px;transform: translateY(-15px);}
 .profile-setting-action{justify-self:stretch;min-width:0}
 .profile-setting-action .btn{width:100%;min-height:46px}
-.profile-setting-action .profile-select-label{display:block;margin:0 0 8px 2px}
+.profile-setting-action .profile-select-label{display:block;margin:0 0 5px 2px}
 
 .profile-setting-icon.danger{background:transparent;color:var(--red)}
 .profile-select-label{font-size:13px;font-weight:600;color:var(--secondary)}
@@ -120,14 +120,14 @@
  .profile-badge-heading{align-items:flex-start;flex-direction:column;gap:2px}
 }
 @container profile (max-width:650px){
- .profile-settings-grid{padding:8px 18px}
- .profile-setting{grid-template-columns:minmax(0,1fr) minmax(140px,220px);gap:18px;padding:20px 2px}
+ .profile-settings-grid{padding:4px 18px}
+ .profile-setting{grid-template-columns:minmax(0,1fr) minmax(140px,220px);gap:16px;padding:15px 2px}
 }
 @container profile (max-width:500px){
  .profile-badge-grid{grid-template-columns:1fr}
  .profile-badge:nth-last-child(2){border-bottom:1px solid #dce3df}
  .profile-badge:last-child{border-bottom:0}
- .profile-setting{grid-template-columns:1fr;gap:12px;padding:20px 2px}
+ .profile-setting{grid-template-columns:1fr;gap:9px;padding:14px 2px}
  .profile-setting-action{width:100%;padding-left:60px}
  .profile-level-card{padding:16px}
  .profile-progress-card{padding:20px}
