@@ -1,26 +1,13 @@
 'use client';
 import {useEffect, useRef, useState, type CSSProperties} from 'react';
 import Link from 'next/link';
-import {
- ArrowRight, Award, BookOpen, BookOpenCheck, BrainCircuit, Check, CircleHelp,
- Database, FileCheck2, FlaskConical, GraduationCap, Layers3, Lock,
- MessageSquareText, Network, Scale, SearchCheck, ShieldCheck, Sparkles,
- TextCursorInput, Trophy, Workflow, Zap, type LucideIcon
-} from 'lucide-react';
+import {ArrowRight, Award, BookOpen, BookOpenCheck, BrainCircuit, Check, FlaskConical, Lock, Trophy, Zap} from 'lucide-react';
+import {lessonIcons as icons, moduleIcons, moduleThemes} from './learning-icons';
 import {courseLessons, type CourseLesson} from '../lib/course';
 import {learningModules} from '../lib/modules';
 import {useStudent} from '../lib/student';
 import {DetailArtwork, TrackOrnament, UnitArtwork} from './roadmap-art';
 
-const icons:Record<string,LucideIcon>={
- 'what-is-ai':BrainCircuit,'machine-learning':Network,'how-ai-learns':Workflow,
- 'generative-ai':Sparkles,algorithms:Layers3,models:Network,data:Database,
- prompts:MessageSquareText,tokens:TextCursorInput,'prompt-engineering':FlaskConical,
- 'ai-for-studying':GraduationCap,'ai-for-research':BookOpen,'fact-checking':SearchCheck,
- bias:Scale,hallucinations:CircleHelp,privacy:ShieldCheck,copyright:FileCheck2,
- 'academic-integrity':BookOpenCheck
-};
-const moduleIcons=[BrainCircuit,FlaskConical,ShieldCheck];
 const xAt=(i:number)=>[90,128,90,52][i%4];
 const yAt=(i:number)=>56+i*112;
 function pathFor(count:number){
@@ -75,8 +62,8 @@ export function LearningPath(){
     {learningModules.map((module,index)=>{
      const lessons=courseLessons.filter(l=>module.units.includes(l.unit));
      const done=lessons.filter(l=>student.completedLessons.includes(l.id)).length;
-     const Icon=moduleIcons[index];
-     return <section key={module.slug} className={'roadmap-unit '+['foundation','practical','responsible'][index]}>
+     const Icon=moduleIcons[module.slug];
+     return <section key={module.slug} className={'roadmap-unit '+moduleThemes[module.slug]}>
       <header className="roadmap-unit-header">
        <div className="roadmap-unit-icon"><Icon size={26}/></div>
        <div className="roadmap-unit-title"><span>Unit {String(index+1).padStart(2,'0')}</span><h2>{module.title}</h2></div>

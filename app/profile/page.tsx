@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { DAILY_GOAL_OPTIONS } from "../../lib/daily-goal";
 import { initialOnboarding } from "../../lib/onboarding";
 import { Flame, Heart, Zap, BrainCircuit, MessageSquare, PenTool, SearchCheck, Scale, Award, Target } from "lucide-react";
 import { vocabulary } from "../../lib/data";
@@ -15,7 +16,7 @@ const badges = [
   ["fluent", Award, "AI Fluent", "Complete the final challenge"],
 ] as const;
 export default function Profile() {
-  const { student, level, reset, saveOnboarding } = useStudent();
+  const { student, level, reset, saveOnboarding, setDailyGoal } = useStudent();
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const pct = Math.round(
@@ -65,7 +66,7 @@ export default function Profile() {
           {student.maxHearts} Hearts<span>Ready to Learn</span>
         </div>
         <div className="card metric">
-          <Target size={18} aria-hidden="true"/> {formatLearningTime(student.dailyLearningSeconds)} / 10:00
+          <Target size={18} aria-hidden="true"/> {formatLearningTime(student.dailyLearningSeconds)} / {formatLearningTime(student.dailyGoalMinutes * 60)}
           <span>Learning Time Today</span>
         </div>
       </div>
@@ -105,6 +106,15 @@ export default function Profile() {
         ))}
       </div>
       <div className="unit-title">Settings</div>
+      <div className="card" style={{maxWidth:620,marginBottom:16}}>
+        <h3 style={{marginTop:0}}>Daily Learning Goal</h3>
+        <p className="page-sub">Choose your learning time per day.</p>
+        <label>Minutes Per Day{" "}
+          <select value={student.dailyGoalMinutes} onChange={e=>setDailyGoal(Number(e.target.value))}>
+            {DAILY_GOAL_OPTIONS.map(minutes=><option key={minutes} value={minutes}>{minutes} Minutes</option>)}
+          </select>
+        </label>
+      </div>
       <div className="card" style={{maxWidth:620,marginBottom:16}}>
         <h3 style={{marginTop:0}}>Getting Started</h3>
         <p className="page-sub">Revisit the introduction to AI Lingo.</p>

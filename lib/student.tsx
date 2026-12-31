@@ -9,7 +9,8 @@ import {
 } from "react";
 import { usePathname } from "next/navigation";
 import { courseLessons as lessons } from "./course";
-import { initialOnboarding, type OnboardingProgress } from "./onboarding";
+import { DEFAULT_DAILY_GOAL, isDailyGoal } from "./daily-goal";
+import { initialOnboarding, migrateOnboarding, type OnboardingProgress } from "./onboarding";
 
 export type StudentState = {
   xp: number;
@@ -42,7 +43,7 @@ export const initialStudent: StudentState = {
   learnedVocabulary: [],
   unlockedBadges: [],
   completedChallenges: 0,
-  dailyGoalMinutes: 10,
+  dailyGoalMinutes: DEFAULT_DAILY_GOAL,
   lastActiveDate: null,
   activityDates: [],
   finalChallengeCompleted: false,
@@ -112,7 +113,8 @@ type API = {
   completeChallenge: (passed: boolean) => boolean;
   restoreHearts: () => void;
   reset: () => void;
-  saveOnboarding: (progress: OnboardingProgress) => void;
+  saveOnboarding: (progress: OnboardingProgress, dailyGoalMinutes?: number) => void;
+  setDailyGoal: (minutes: number) => void;
 };
 const C = createContext<API | null>(null);
 function parsed(value: string | null): StudentState {
@@ -121,8 +123,11 @@ function parsed(value: string | null): StudentState {
     return {
       ...initialStudent,
       ...raw,
+      // The old 10-minute value was a fixed default before goals were editable.
+      dailyGoalMinutes: (!raw.onboarding || raw.onboarding.version !== 3) && raw.dailyGoalMinutes === 10
+        ? DEFAULT_DAILY_GOAL : isDailyGoal(raw.dailyGoalMinutes) ? raw.dailyGoalMinutes : DEFAULT_DAILY_GOAL,
       onboarding: raw.onboarding
-        ? {...initialOnboarding, ...raw.onboarding}
+        ? migrateOnboarding(raw.onboarding)
         : {...initialOnboarding, status: raw.xp > 0 || raw.completedLessons?.length || raw.learnedVocabulary?.length ? 'completed' : 'in-progress'},
       learningHistory:
         raw.learningHistory && typeof raw.learningHistory === "object"
@@ -226,7 +231,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
             (next.learningHistory[key] || 0) + seconds;
           next.totalLearningSeconds += seconds;
           if (
-            next.learningHistory[key] >= 600 &&
+            next.learningHistory[key] >= next.dailyGoalMinutes * 60 &&
             !next.awardedRewards.includes("daily:" + key)
           ) {
             next.awardedRewards.push("daily:" + key);
@@ -347,7 +352,8 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
     () => ({
       student,
       hydrated,
-      saveOnboarding: (onboarding) => { update(s => ({...s, onboarding})); },
+      saveOnboarding: (onboarding, minutes) => { update(s => ({...s, onboarding, dailyGoalMinutes: isDailyGoal(minutes) ? minutes : s.dailyGoalMinutes})); },
+      setDailyGoal: (minutes) => { if(isDailyGoal(minutes)) update(s => ({...s, dailyGoalMinutes: minutes})); },
       level: levelFor(student.xp),
       isUnlocked: (id) => {
         const i = lessons.findIndex((l) => l.id === id);

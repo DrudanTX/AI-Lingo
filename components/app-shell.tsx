@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { StudentProvider } from "../lib/student";
+import { StudentProvider, useStudent } from "../lib/student";
 const links = [
   ["/", "Learn", Home],
   ["/lab", "Practice Lab", FlaskConical],
@@ -19,6 +19,13 @@ const links = [
   ["/sources", "References", ScrollText],
   ["/profile", "Profile", Trophy],
 ] as const;
+function DailyGoal() {
+  const {student} = useStudent();
+  return <div className="mini">
+    <span className="mini-dot" />
+    Daily Goal <b>{student.dailyGoalMinutes} Minutes</b>
+  </div>;
+}
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   return (
@@ -45,10 +52,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
             ))}
           </nav>
-          <div className="mini">
-            <span className="mini-dot" />
-            Daily Goal <b>10 Minutes</b>
-          </div>
+          <DailyGoal />
         </aside>
         <main className="main">{children}</main>
         <nav className="mobile-nav">
