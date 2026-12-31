@@ -1,15 +1,15 @@
 'use client';
 import {useEffect, useRef, useState, type CSSProperties} from 'react';
 import Link from 'next/link';
-import {ArrowRight, Award, BookOpen, BookOpenCheck, BrainCircuit, Check, FlaskConical, Lock, Trophy, Zap} from 'lucide-react';
+import {ArrowRight, Award, BookOpen, BookOpenCheck, BrainCircuit, Check, Clock3, Flame, Lock, Target, Trophy, Zap} from 'lucide-react';
 import {lessonIcons as icons, moduleIcons, moduleThemes} from './learning-icons';
 import {courseLessons, type CourseLesson} from '../lib/course';
 import {learningModules} from '../lib/modules';
-import {useStudent} from '../lib/student';
+import {formatLearningTime, useStudent} from '../lib/student';
 import {DetailArtwork, TrackOrnament, UnitArtwork} from './roadmap-art';
 
 const xAt=(i:number)=>[90,128,90,52][i%4];
-const yAt=(i:number)=>56+i*112;
+const yAt=(i:number)=>60+i*120;
 function pathFor(count:number){
  let d='M '+xAt(0)+' '+yAt(0);
  for(let i=1;i<count;i++){
@@ -23,15 +23,45 @@ export function LearningPath(){
  const next=courseLessons.find(l=>!student.completedLessons.includes(l.id));
  const [selected,setSelected]=useState<string|null>(null);
  const dialog=useRef<HTMLDialogElement>(null);
+ const header=useRef<HTMLElement>(null);
+ const sidebar=useRef<HTMLElement>(null);
  const count=courseLessons.filter(l=>student.completedLessons.includes(l.id)).length;
  const chosen=courseLessons.find(l=>l.id===selected)||next;
  const percent=Math.round(count/courseLessons.length*100);
+ const goalSeconds=student.dailyGoalMinutes*60;
+ const dailyPercent=Math.min(100,Math.floor(student.dailyLearningSeconds/goalSeconds*100));
  useEffect(()=>{
   if(!hydrated||sessionStorage.getItem('ai-lingo-return-from-lesson')!=='true')return;
   sessionStorage.removeItem('ai-lingo-return-from-lesson');
   const frame=requestAnimationFrame(()=>document.getElementById('roadmap-current')?.scrollIntoView({block:'center',behavior:'instant'}));
   return ()=>cancelAnimationFrame(frame);
  },[hydrated]);
+ useEffect(()=>{
+  const rail=sidebar.current, intro=header.current;
+  if(!rail||!intro)return;
+  let frame=0;
+  const updatePosition=()=>{
+   frame=0;
+   const height=rail.getBoundingClientRect().height;
+   const fits=height+32<=window.innerHeight;
+   rail.style.setProperty('--roadmap-sidebar-height',height+'px');
+   rail.dataset.canFloat=String(fits);
+   rail.dataset.floating=String(fits&&intro.getBoundingClientRect().bottom<=0);
+  };
+  const schedule=()=>{if(!frame)frame=requestAnimationFrame(updatePosition)};
+  const observer=new ResizeObserver(schedule);
+  observer.observe(rail);
+  observer.observe(intro);
+  window.addEventListener('scroll',schedule,{passive:true});
+  window.addEventListener('resize',schedule);
+  updatePosition();
+  return ()=>{
+   observer.disconnect();
+   window.removeEventListener('scroll',schedule);
+   window.removeEventListener('resize',schedule);
+   if(frame)cancelAnimationFrame(frame);
+  };
+ },[]);
  function selectLesson(id:string){
   setSelected(id);
   dialog.current?.showModal();
@@ -53,8 +83,8 @@ export function LearningPath(){
   </div>
  }
  return <div className="roadmap-page">
-  <header className="roadmap-header">
-   <div><span className="roadmap-eyebrow">AI Lingo · Learning Path</span><h1>Learn the Language of AI</h1><p>Follow the path from AI fundamentals to confident, responsible classroom use.</p></div>
+  <header ref={header} className="roadmap-header">
+   <div><span className="roadmap-eyebrow"><span className="roadmap-eyebrow-dot"/> Learning Path</span><h1>Learn the Language of AI</h1><p>Follow the path from AI fundamentals to confident, responsible classroom use.</p></div>
    <Link className="btn roadmap-continue" href={next?'/lesson/'+next.id:'/challenge'} onClick={starting}>{next?'Continue Learning':'Final Challenge'} <ArrowRight size={17}/></Link>
   </header>
   <div className="roadmap-layout">
@@ -66,13 +96,14 @@ export function LearningPath(){
      return <section key={module.slug} className={'roadmap-unit '+moduleThemes[module.slug]}>
       <header className="roadmap-unit-header">
        <div className="roadmap-unit-icon"><Icon size={26}/></div>
-       <div className="roadmap-unit-title"><span>Unit {String(index+1).padStart(2,'0')}</span><h2>{module.title}</h2></div>
+       <div className="roadmap-unit-title"><span>Unit {index+1}</span><h2>{module.title}</h2><p>{module.description}</p></div>
        <UnitArtwork unit={index}/>
        <Link className="roadmap-guide" href={'/modules/'+module.slug}><BookOpen size={16}/> <span>Unit Guide</span></Link>
       </header>
       <div className="roadmap-track">
+       {index===0&&<span className="roadmap-track-hint">Select a Circle to View Lesson Details</span>}
        <TrackOrnament side="left"/><TrackOrnament side="right"/>
-       <svg className="roadmap-line" viewBox={'0 0 180 '+(lessons.length*112)} preserveAspectRatio="none" aria-hidden="true">
+       <svg className="roadmap-line" viewBox={'0 0 180 '+(lessons.length*120)} preserveAspectRatio="none" aria-hidden="true">
         <path d={pathFor(lessons.length)} className="roadmap-line-edge"/>
         <path d={pathFor(lessons.length)} className="roadmap-line-base"/>
         {lessons.slice(0,-1).map((l,i)=>student.completedLessons.includes(l.id)&&<path key={l.id} d={'M '+xAt(i)+' '+yAt(i)+' C '+xAt(i)+' '+(yAt(i)+56)+', '+xAt(i+1)+' '+(yAt(i)+56)+', '+xAt(i+1)+' '+yAt(i+1)} className="roadmap-line-done"/>)}
@@ -82,16 +113,17 @@ export function LearningPath(){
         const done=student.completedLessons.includes(lesson.id),open=isUnlocked(lesson.id),current=next?.id===lesson.id;
         const StatusIcon=icons[lesson.id]||BrainCircuit;
         const state=done?'done':current?'current':open?'available':'locked';
-        return <button key={lesson.id} id={current?'roadmap-current':undefined} type="button" className={'roadmap-row '+state} onClick={()=>selectLesson(lesson.id)} aria-label={lesson.title+', '+(done?'Completed':current?'Current Lesson':open?'Available':'Locked')}>
+        return <div key={lesson.id} id={current?'roadmap-current':undefined} className={'roadmap-row '+state}>
          <span className="roadmap-node-slot" style={{'--node-x':xAt(i)/180*100+'%'} as CSSProperties}>
-          <span className="roadmap-node">
+          <button type="button" className="roadmap-node-hit" aria-current={current?'step':undefined} onClick={()=>selectLesson(lesson.id)} aria-label={lesson.title+', '+(done?'Completed':current?'Current Lesson':open?'Available':'Locked')}/>
+          <span className="roadmap-node" aria-hidden="true">
            {done?<Check size={28}/>:<StatusIcon size={28}/>}
            {!open&&<span className="roadmap-lock"><Lock size={12}/></span>}
           </span>
           {current&&<span className="roadmap-start-tag" aria-hidden="true">{count?'Continue':'Start'}</span>}
           <span className="roadmap-row-label" aria-hidden="true"><strong>{lesson.title}</strong></span>
          </span>
-        </button>
+        </div>
        })}
       </div>
       <div className="roadmap-unit-footer"><span>{done} of {lessons.length} Lessons Complete</span><div className="progress"><span style={{width:done/lessons.length*100+'%'}}/></div></div>
@@ -99,7 +131,7 @@ export function LearningPath(){
     })}
     <section className="roadmap-finish"><span><Trophy size={25}/></span><div><h2>Final Challenge</h2><p>{count===courseLessons.length?'Your challenge is ready.':'Complete all lessons to unlock the challenge.'}</p></div><Link href="/challenge" className="source">View <ArrowRight size={16}/></Link></section>
    </div>
-   <aside className="roadmap-sidebar">
+   <aside ref={sidebar} className="roadmap-sidebar" aria-label="Learning Overview">
     <section className="roadmap-panel"><div className="roadmap-panel-title"><Zap size={18}/> Course Progress</div>
      <div className="roadmap-progress-summary">
       <div className="roadmap-progress-ring" role="img" aria-label={percent+' percent complete'}>
@@ -108,12 +140,20 @@ export function LearningPath(){
       </div>
       <div><b>Lessons Complete</b><p>{count} of {courseLessons.length} lessons</p></div>
      </div>
-     <div className="roadmap-stat-row"><span><Award size={16}/> {student.xp} XP</span><span>{student.streak} Day Streak</span></div>
+     <div className="roadmap-stat-row"><span><Award size={16}/> {student.xp} XP</span><span><Flame size={16}/> {student.streak} Day Streak</span></div>
     </section>
-    <section className="roadmap-panel"><div className="roadmap-panel-title"><BookOpenCheck size={18}/> {selected?'Selected Lesson':'Up Next'}</div>
-     {chosen?detail(chosen):<div className="roadmap-detail-content"><h3>All Lessons Complete</h3><Link className="btn" href="/challenge">Open Final Challenge</Link></div>}
+    <section className="roadmap-panel roadmap-next-panel"><div className="roadmap-panel-title"><BookOpenCheck size={18}/> Next Lesson</div>
+     {next?detail(next):<div className="roadmap-detail-content"><h3>All Lessons Complete</h3><Link className="btn" href="/challenge">Open Final Challenge</Link></div>}
     </section>
-    <section className="roadmap-panel roadmap-lab"><div className="roadmap-panel-title"><FlaskConical size={18}/> Practice Lab</div><p>Build a prompt, check a claim and explore tools for schoolwork.</p><Link className="source" href="/lab">Open Practice Lab <ArrowRight size={15}/></Link></section>
+    <section className="roadmap-panel daily-progress-card">
+     <div className="roadmap-panel-title"><Target size={18}/> Daily Progress</div>
+     <div className="daily-progress-time"><span><Clock3 size={17}/> <b>{formatLearningTime(student.dailyLearningSeconds)}</b></span><small>of {student.dailyGoalMinutes} min</small></div>
+     <div className="daily-progress-track" role="progressbar" aria-label="Daily learning goal" aria-valuemin={0} aria-valuemax={goalSeconds} aria-valuenow={Math.max(0,Math.min(goalSeconds,Math.floor(student.dailyLearningSeconds)))}>
+      <span style={{width:dailyPercent+'%'}}/>
+     </div>
+     <p>{dailyPercent>=100?'Daily goal reached. Nice work!':'Learning Time Today'}</p>
+     <Link className="daily-goal-link" href="/profile#daily-goal">Edit Daily Goal <ArrowRight size={14}/></Link>
+    </section>
    </aside>
   </div>
   <dialog ref={dialog} className="roadmap-dialog" aria-label="Lesson Details" onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>

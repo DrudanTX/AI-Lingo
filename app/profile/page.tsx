@@ -106,7 +106,7 @@ export default function Profile() {
         ))}
       </div>
       <div className="unit-title">Settings</div>
-      <div className="card" style={{maxWidth:620,marginBottom:16}}>
+      <div id="daily-goal" className="card" style={{maxWidth:620,marginBottom:16,scrollMarginTop:24}}>
         <h3 style={{marginTop:0}}>Daily Learning Goal</h3>
         <p className="page-sub">Choose your learning time per day.</p>
         <label>Minutes Per Day{" "}

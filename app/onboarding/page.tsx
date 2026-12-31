@@ -60,7 +60,7 @@ export default function Onboarding(){
     <div><span>{current.label}</span><b>{step+1} / {steps.length}</b></div>
     <div className="onboarding-segments">{steps.map((s,i)=><span key={s.label} className={i<=step?'filled':''}/>)}</div>
    </div>
-   <button className="onboarding-skip" onClick={()=>finish('skipped',false)}>Skip Introduction</button>
+   <button className="onboarding-skip" onClick={()=>finish('skipped',false)}>Skip Onboarding</button>
   </header>
   <div className="onboarding-body">
    <section className="onboarding-content">

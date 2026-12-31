@@ -6,26 +6,18 @@ import {
   FlaskConical,
   LibraryBig,
   ScrollText,
-  Trophy,
+  UserRound,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { StudentProvider, useStudent } from "../lib/student";
+import { StudentProvider } from "../lib/student";
 const links = [
   ["/", "Learn", Home],
   ["/lab", "Practice Lab", FlaskConical],
   ["/lingo", "Glossary", BookOpen],
   ["/research", "Research", LibraryBig],
   ["/sources", "References", ScrollText],
-  ["/profile", "Profile", Trophy],
 ] as const;
-function DailyGoal() {
-  const {student} = useStudent();
-  return <div className="mini">
-    <span className="mini-dot" />
-    Daily Goal <b>{student.dailyGoalMinutes} Minutes</b>
-  </div>;
-}
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   return (
@@ -52,10 +44,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
             ))}
           </nav>
-          <DailyGoal />
+        <div className="app-bottom">
+          <Link href="/profile" className={'profile-corner'+(path==='/profile'?' active':'')} aria-current={path==='/profile'?'page':undefined}>
+            <span><UserRound size={19} aria-hidden="true"/></span> Profile
+          </Link>
+        </div>
         </aside>
         <main className="main">{children}</main>
-        <nav className="mobile-nav">
+        <nav className="mobile-nav" aria-label="Main Navigation">
+          <Link href="/profile" className={path==='/profile'?'active':''} aria-current={path==='/profile'?'page':undefined}>
+            <UserRound/><span>Profile</span>
+          </Link>
           {links.map(([href, label, Icon]) => (
             <Link
               key={href}
