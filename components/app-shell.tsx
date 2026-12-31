@@ -37,6 +37,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 key={href}
                 href={href}
                 className={path === href || (href === "/" && (path.startsWith("/lesson/") || path.startsWith("/modules/") || path === "/challenge")) ? "active" : ""}
+                onClick={(event) => {
+                  if (href === "/" && path === "/") {
+                    event.preventDefault();
+                    document.querySelector("[data-roadmap-current='true']")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  }
+                }}
               >
                 <Icon size={18} />
                 <span>{label}</span>
@@ -59,6 +65,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key={href}
               href={href}
               className={path === href || (href === "/" && (path.startsWith("/lesson/") || path.startsWith("/modules/") || path === "/challenge")) ? "active" : ""}
+              onClick={(event) => {
+                if (href === "/" && path === "/") {
+                  event.preventDefault();
+                  document.querySelector("[data-roadmap-current='true']")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                }
+              }}
             >
               <Icon />
               <span>{label}</span>

@@ -26,6 +26,7 @@ export type StudentState = {
   completedLessons: string[];
   currentLessonId: string | null;
   learnedVocabulary: string[];
+  vocabularyUnlockTimes: Record<string, number>;
   unlockedBadges: string[];
   completedChallenges: number;
   dailyGoalMinutes: number;
@@ -41,6 +42,7 @@ export type StudentState = {
   learningActivityDate: string;
   learningHistory: Record<string, number>;
   lessonLearningSeconds: Record<string, number>;
+  quizLearningSeconds: number;
   onboarding: OnboardingProgress;
 };
 export const initialStudent: StudentState = {
@@ -51,6 +53,7 @@ export const initialStudent: StudentState = {
   completedLessons: [],
   currentLessonId: null,
   learnedVocabulary: [],
+  vocabularyUnlockTimes: {},
   unlockedBadges: [],
   completedChallenges: 0,
   dailyGoalMinutes: DEFAULT_DAILY_GOAL,
@@ -66,6 +69,7 @@ export const initialStudent: StudentState = {
   learningActivityDate: "",
   learningHistory: {},
   lessonLearningSeconds: {},
+  quizLearningSeconds: 0,
   onboarding: initialOnboarding,
 };
 const STORAGE_KEY = "ai-lingo-state";
@@ -74,13 +78,17 @@ const dateKey = (d = new Date()) =>
 export const formatLearningTime = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
-function LessonTimeSummary({
-  lessonId,
+function LearningTimeSummary({
+  sessionKey,
+  totalLabel,
+  sessionLabel,
   totalSeconds,
   todaySeconds,
   goalMinutes,
 }: {
-  lessonId: string;
+  sessionKey: string;
+  totalLabel: string;
+  sessionLabel: string;
   totalSeconds: number;
   todaySeconds: number;
   goalMinutes: number;
@@ -102,7 +110,7 @@ function LessonTimeSummary({
     return () => {
       window.clearInterval(timer);
     };
-  }, [lessonId]);
+  }, [sessionKey]);
 
   const goalSeconds = goalMinutes * 60;
   const goalProgress = Math.min(100, (todaySeconds / goalSeconds) * 100);
@@ -123,8 +131,8 @@ function LessonTimeSummary({
         </div>
       </div>
       <div className="lesson-time-splits">
-        <div><span>Total Lesson Time</span><strong>{formatLearningTime(totalSeconds)}</strong></div>
-        <div><span>This Session</span><strong>{formatLearningTime(sessionSeconds)}</strong></div>
+        <div><span>{totalLabel}</span><strong>{formatLearningTime(totalSeconds)}</strong></div>
+        <div><span>{sessionLabel}</span><strong>{formatLearningTime(sessionSeconds)}</strong></div>
       </div>
       <div className={`lesson-goal-state${goalReached ? " reached" : ""}`}>
         {goalReached ? <><CircleCheck size={15} aria-hidden="true" /> Daily Goal Reached</> : <>{formatLearningTime(Math.max(0, goalSeconds - todaySeconds))} to Daily Goal</>}
@@ -158,6 +166,7 @@ type API = {
   ) => boolean;
   completeLesson: (id: string, perfect: boolean) => number;
   learnTerm: (id: string) => boolean;
+  lockTerm: (id: string) => boolean;
   recordAchievement: (event: AchievementEvent) => void;
   markBriefRead: (id: string) => void;
   completeChallenge: (passed: boolean) => boolean;
@@ -165,6 +174,7 @@ type API = {
   reset: () => void;
   saveOnboarding: (progress: OnboardingProgress, dailyGoalMinutes?: number) => void;
   setDailyGoal: (minutes: number) => void;
+  setQuizActive: (active: boolean) => void;
 };
 const C = createContext<API | null>(null);
 function parsed(value: string | null): StudentState {
@@ -187,12 +197,20 @@ function parsed(value: string | null): StudentState {
         raw.lessonLearningSeconds && typeof raw.lessonLearningSeconds === "object"
           ? raw.lessonLearningSeconds
           : {},
+      quizLearningSeconds:
+        typeof raw.quizLearningSeconds === "number" && Number.isFinite(raw.quizLearningSeconds)
+          ? raw.quizLearningSeconds
+          : 0,
       completedLessons: Array.isArray(raw.completedLessons)
         ? raw.completedLessons
         : [],
       learnedVocabulary: Array.isArray(raw.learnedVocabulary)
         ? raw.learnedVocabulary
         : [],
+      vocabularyUnlockTimes:
+        raw.vocabularyUnlockTimes && typeof raw.vocabularyUnlockTimes === "object"
+          ? raw.vocabularyUnlockTimes
+          : {},
       unlockedBadges: Array.isArray(raw.unlockedBadges)
         ? raw.unlockedBadges
         : [],
@@ -233,6 +251,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
   const [student, setStudent] = useState(initialStudent);
   const [hydrated, setHydrated] = useState(false);
   const [achievementQueue,setAchievementQueue] = useState<string[]>([]);
+  const [quizActive,setQuizActiveState] = useState(false);
   const dismissAchievement=useCallback(()=>setAchievementQueue(q=>q.slice(1)),[]);
   const state = useRef(initialStudent);
   const pathname = usePathname();
@@ -272,7 +291,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
     let last = Date.now();
     let eligible =
       pathname.startsWith("/lesson/") ||
-      pathname === "/lingo" ||
+      (pathname === "/lingo" && quizActive) ||
       pathname === "/lab" ||
       pathname.startsWith("/research/") ||
       pathname === "/challenge" ||
@@ -286,6 +305,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
     const activeLessonId = pathname.startsWith("/lesson/")
       ? pathname.split("/")[2] || null
       : null;
+    const activeQuiz = pathname === "/lingo" && quizActive;
     if (activeLessonId) {
       const lessonIndex = lessons.findIndex((lesson) => lesson.id === activeLessonId);
       if (
@@ -302,12 +322,14 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
           ...s,
           learningHistory: { ...s.learningHistory },
           lessonLearningSeconds: { ...s.lessonLearningSeconds },
+          quizLearningSeconds: s.quizLearningSeconds,
           awardedRewards: [...s.awardedRewards],
         };
         if (activeLessonId) {
           next.lessonLearningSeconds[activeLessonId] =
             (next.lessonLearningSeconds[activeLessonId] || 0) + (to - from) / 1000;
         }
+        if (activeQuiz) next.quizLearningSeconds += (to - from) / 1000;
         let cursor = from;
         while (cursor < to) {
           const day = new Date(cursor);
@@ -337,7 +359,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
     const tick = () => {
       const now = Date.now();
       // A focused lesson visit counts continuously, including quiet reading time.
-      const end = activeLessonId ? now : Math.min(now, lastActivity + 90000);
+      const end = activeLessonId || activeQuiz ? now : Math.min(now, lastActivity + 90000);
       if (
         ownsLock &&
         eligible &&
@@ -427,13 +449,14 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("focus", activity);
       window.removeEventListener("pagehide", pause);
     };
-  }, [hydrated, pathname]);
+  }, [hydrated, pathname, quizActive]);
   const api: API = useMemo(
     () => ({
       student,
       hydrated,
       saveOnboarding: (onboarding, minutes) => { update(s => ({...s, onboarding, dailyGoalMinutes: isDailyGoal(minutes) ? minutes : s.dailyGoalMinutes})); },
       setDailyGoal: (minutes) => { if(isDailyGoal(minutes)) update(s => ({...s, dailyGoalMinutes: minutes})); },
+      setQuizActive: setQuizActiveState,
       level: levelFor(student.xp),
       isUnlocked: (id) => {
         const i = lessons.findIndex((l) => l.id === id);
@@ -500,15 +523,30 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
         update((s) => {
           if (s.learnedVocabulary.includes(id)) return s;
           granted = true;
+          const reward = `vocab:${id}`;
+          const firstUnlock = !s.awardedRewards.includes(reward);
           const next = {
             ...s,
             learnedVocabulary: [...s.learnedVocabulary, id],
-            xp: s.xp + 20,
-            awardedRewards: [...s.awardedRewards, `vocab:${id}`],
+            vocabularyUnlockTimes: { ...s.vocabularyUnlockTimes, [id]: Date.now() },
+            xp: s.xp + (firstUnlock ? 20 : 0),
+            awardedRewards: firstUnlock ? [...s.awardedRewards, reward] : s.awardedRewards,
           };
           return next;
         });
         return granted;
+      },
+      lockTerm: (id) => {
+        let locked = false;
+        update((s) => {
+          if (!s.learnedVocabulary.includes(id)) return s;
+          locked = true;
+          return {
+            ...s,
+            learnedVocabulary: s.learnedVocabulary.filter((termId) => termId !== id),
+          };
+        });
+        return locked;
       },
       markBriefRead: (id) => {
         if (!research.some(brief=>brief.id===id)) return;
@@ -543,7 +581,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
         update(() => ({ ...initialStudent, learningActivityDate: dateKey() }));
       },
     }),
-    [student, hydrated],
+    [student, hydrated, setQuizActiveState],
   );
   return (
     <C.Provider value={api}>
@@ -556,15 +594,28 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
           student.completedLessons.includes(lessons[lessonIndex - 1].id)
         );
         return lessonIndex >= 0 && unlocked ? (
-          <LessonTimeSummary
+          <LearningTimeSummary
             key={lessonId}
-            lessonId={lessonId}
+            sessionKey={`lesson:${lessonId}`}
+            totalLabel="Total Lesson Time"
+            sessionLabel="This Session"
             totalSeconds={student.lessonLearningSeconds[lessonId] || 0}
             todaySeconds={student.dailyLearningSeconds}
             goalMinutes={student.dailyGoalMinutes}
           />
         ) : null;
       })()}
+      {pathname === "/lingo" && quizActive && (
+        <LearningTimeSummary
+          key="glossary-quiz"
+          sessionKey="glossary-quiz"
+          totalLabel="All Quiz Time"
+          sessionLabel="This Quiz Session"
+          totalSeconds={student.quizLearningSeconds}
+          todaySeconds={student.dailyLearningSeconds}
+          goalMinutes={student.dailyGoalMinutes}
+        />
+      )}
       {achievementQueue[0] && <AchievementToast key={achievementQueue[0]}
         id={achievementQueue[0]} onDismiss={dismissAchievement}/>}
     </C.Provider>

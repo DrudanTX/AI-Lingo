@@ -1,7 +1,7 @@
 'use client';
 import {useEffect, useRef, useState, type CSSProperties} from 'react';
 import Link from 'next/link';
-import {ArrowRight, Award, BookOpen, BookOpenCheck, BrainCircuit, Check, Clock3, Flame, Lock, Target, Trophy, Zap} from 'lucide-react';
+import {ArrowRight, Award, BookOpen, BookOpenCheck, CircleHelp, Check, Clock3, Flame, Lock, Target, Trophy, Zap} from 'lucide-react';
 import {lessonIcons as icons, moduleIcons, moduleThemes} from './learning-icons';
 import {courseLessons, type CourseLesson} from '../lib/course';
 import {learningModules} from '../lib/modules';
@@ -22,6 +22,7 @@ export function LearningPath(){
  const {student,isUnlocked,hydrated}=useStudent();
  const next=courseLessons.find(l=>!student.completedLessons.includes(l.id));
  const [selected,setSelected]=useState<string|null>(null);
+ const [dialogOpen,setDialogOpen]=useState(false);
  const dialog=useRef<HTMLDialogElement>(null);
  const sidebar=useRef<HTMLElement>(null);
  const count=courseLessons.filter(l=>student.completedLessons.includes(l.id)).length;
@@ -30,11 +31,63 @@ export function LearningPath(){
  const goalSeconds=student.dailyGoalMinutes*60;
  const dailyPercent=Math.min(100,Math.floor(student.dailyLearningSeconds/goalSeconds*100));
  useEffect(()=>{
-  if(!hydrated||sessionStorage.getItem('ai-lingo-return-from-lesson')!=='true')return;
-  sessionStorage.removeItem('ai-lingo-return-from-lesson');
-  const frame=requestAnimationFrame(()=>document.getElementById('roadmap-current')?.scrollIntoView({block:'center',behavior:'instant'}));
-  return ()=>cancelAnimationFrame(frame);
- },[hydrated]);
+  if(!hydrated)return;
+  const params=new URLSearchParams(window.location.search);
+  const requested=params.get('lesson');
+  const requestedExists=requested&&courseLessons.some(lesson=>lesson.id===requested);
+  const targetId=requestedExists?requested:next?.id;
+  if(!targetId)return;
+  const target=document.getElementById('roadmap-lesson-'+targetId);
+  if(!target)return;
+  const returningFromLesson=sessionStorage.getItem('ai-lingo-return-from-lesson')==='true';
+  if(returningFromLesson)sessionStorage.removeItem('ai-lingo-return-from-lesson');
+  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let lastTargetTop=target.getBoundingClientRect().top;
+  let stableFrames=0;
+  const scrollStartedAt=performance.now();
+  let frame=0;
+  let fallback=0;
+  let cancelled=false;
+  const clearScrollWait=()=>{
+   cancelled=true;
+   if(frame)cancelAnimationFrame(frame);
+   window.clearTimeout(fallback);
+  };
+  target.scrollIntoView({block:'center',behavior:reducedMotion?'instant':'smooth'});
+  if(requestedExists){
+   let opened=false;
+   const openDetails=()=>{
+    if(opened)return;
+    opened=true;
+    clearScrollWait();
+    setSelected(requested);
+    setDialogOpen(true);
+    window.history.replaceState(window.history.state,'',window.location.pathname);
+   };
+   const waitForScroll=()=>{
+    if(cancelled)return;
+    const currentTop=target.getBoundingClientRect().top;
+    stableFrames=Math.abs(currentTop-lastTargetTop)<1?stableFrames+1:0;
+    lastTargetTop=currentTop;
+    if(stableFrames>=8&&performance.now()-scrollStartedAt>=280){
+     openDetails();
+     return;
+    }
+    frame=requestAnimationFrame(waitForScroll);
+   };
+   frame=requestAnimationFrame(waitForScroll);
+   fallback=window.setTimeout(openDetails,8000);
+   return ()=>{
+    clearScrollWait();
+   };
+  }
+ },[hydrated,next?.id]);
+ useEffect(()=>{
+  const element=dialog.current;
+  if(!element)return;
+  if(dialogOpen&&!element.open)element.showModal();
+  else if(!dialogOpen&&element.open)element.close();
+ },[dialogOpen,selected]);
  useEffect(()=>{
   const rail=sidebar.current;
   if(!rail)return;
@@ -56,13 +109,13 @@ export function LearningPath(){
  },[]);
  function selectLesson(id:string){
   setSelected(id);
-  dialog.current?.showModal();
+  setDialogOpen(true);
  }
- function starting(){sessionStorage.setItem('ai-lingo-return-from-lesson','true');dialog.current?.close();}
+ function starting(){sessionStorage.setItem('ai-lingo-return-from-lesson','true');setDialogOpen(false);}
  function detail(lesson:CourseLesson,showStatus=true){
   const done=student.completedLessons.includes(lesson.id),open=isUnlocked(lesson.id);
   const previous=courseLessons[courseLessons.findIndex(l=>l.id===lesson.id)-1];
-  const Icon=icons[lesson.id]||BrainCircuit;
+  const Icon=icons[lesson.id]||CircleHelp;
   return <div className="roadmap-detail-content">
    <div className={'roadmap-detail-visual '+(['foundation','practical','responsible'][learningModules.findIndex(m=>m.units.includes(lesson.unit))]||'foundation')}>
     <div className="roadmap-detail-icon"><Icon size={25}/></div><DetailArtwork/>
@@ -99,9 +152,9 @@ export function LearningPath(){
        </svg>
        {lessons.map((lesson,i)=>{
         const done=student.completedLessons.includes(lesson.id),open=isUnlocked(lesson.id),current=next?.id===lesson.id;
-        const StatusIcon=icons[lesson.id]||BrainCircuit;
+        const StatusIcon=icons[lesson.id]||CircleHelp;
         const state=done?'done':current?'current':open?'available':'locked';
-        return <div key={lesson.id} id={current?'roadmap-current':undefined} className={'roadmap-row '+state}>
+        return <div key={lesson.id} id={'roadmap-lesson-'+lesson.id} data-roadmap-current={current?'true':undefined} className={'roadmap-row '+state}>
          <span className="roadmap-node-slot" style={{'--node-x':xAt(i)/180*100+'%'} as CSSProperties}>
           <button type="button" className="roadmap-node-hit" aria-current={current?'step':undefined} onClick={()=>selectLesson(lesson.id)} aria-label={lesson.title+', '+(done?'Completed':current?'Current Lesson':open?'Available':'Locked')}/>
           <span className="roadmap-node" aria-hidden="true">
@@ -144,8 +197,8 @@ export function LearningPath(){
     </section>
    </aside>
   </div>
-  <dialog ref={dialog} className="roadmap-dialog" aria-label="Lesson Details" onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>
-   <div className="roadmap-dialog-inner"><button className="roadmap-close" type="button" onClick={()=>dialog.current?.close()} aria-label="Close Lesson Details">×</button>{chosen&&detail(chosen)}</div>
+  <dialog ref={dialog} className="roadmap-dialog" aria-label="Lesson Details" onClose={()=>setDialogOpen(false)} onClick={e=>{if(e.target===e.currentTarget)setDialogOpen(false)}}>
+   <div className="roadmap-dialog-inner"><button className="roadmap-close" type="button" onClick={()=>setDialogOpen(false)} aria-label="Close Lesson Details">×</button>{chosen&&detail(chosen)}</div>
   </dialog>
  </div>
 }

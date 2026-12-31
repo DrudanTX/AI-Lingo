@@ -2,12 +2,13 @@
 import {titleCase} from '../../../lib/title-case';
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, BookOpen, Heart, RotateCcw, Lock, HeartCrack, Award, BrainCircuit, Search, Compass } from "lucide-react";
+import { ArrowLeft, BookOpen, Heart, RotateCcw, Lock, HeartCrack, Award } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { courseLessons, sourcesForLesson } from "../../../lib/course";
 import { useStudent } from "../../../lib/student";
 import { AnswerEvaluation } from "../../../components/answer-evaluation";
+import { lessonIcons } from "../../../components/learning-icons";
 type Item =
   | { kind: "read"; index: number }
   | { kind: "question"; index: number }
@@ -17,6 +18,7 @@ export default function LessonPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const lesson = courseLessons.find((item) => item.id === id);
+  const ReadingIcon = lesson ? lessonIcons[lesson.id] || BookOpen : BookOpen;
   const { student, isUnlocked, answer, award, completeLesson, restoreHearts } =
     useStudent();
   const items = useMemo<Item[]>(
@@ -240,7 +242,7 @@ export default function LessonPage() {
           className="card lesson-card"
         >
           <div className="step-label">{lesson.unit} · {lesson.title} · {lesson.estimatedMinutes} Min</div>
-          <div className="reading-icon">{current.index === 0 ? <BrainCircuit size={32} aria-hidden="true"/> : current.index === 1 ? <Search size={32} aria-hidden="true"/> : <Compass size={32} aria-hidden="true"/>}</div>
+          <div className="reading-icon"><ReadingIcon size={32} aria-hidden="true"/></div>
           <div className="step-label">
             Read · {current.index + 1} Of {lesson.readings.length}
           </div>

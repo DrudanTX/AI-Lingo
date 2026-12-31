@@ -2,13 +2,16 @@
 export function UnitArtwork({unit}:{unit:number}){
  return <svg className="roadmap-unit-art" viewBox="0 0 110 64" fill="none" aria-hidden="true">
   <g stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-   {unit===0&&<>
-    <path d="M31 32 55 18 79 32 55 46 31 32Z" fill="var(--art-fill)"/>
-    <path d="M31 32v10l24 14 24-14V32M55 46v10M43 25l24 14M43 39l24-14"/>
-    <path d="M31 32 16 23M79 32l15-9M55 18V8M31 42l-12 7M79 42l12 7"/>
-    <circle cx="16" cy="23" r="3" fill="white"/><circle cx="94" cy="23" r="3" fill="white"/>
-    <circle cx="55" cy="8" r="3" fill="white"/><circle cx="19" cy="49" r="3" fill="white"/><circle cx="91" cy="49" r="3" fill="white"/>
-   </>}
+   {unit===0&&<g transform="translate(5 0) scale(.9 1)">
+    <rect x="4" y="17" width="25" height="30" rx="5" fill="var(--art-fill)"/>
+    <path d="M10 25h13m-13 6h9m-9 6h13"/>
+    <path d="M30 32h9m-4-4 4 4-4 4"/>
+    <rect x="42" y="11" width="28" height="42" rx="6" fill="var(--art-fill)"/>
+    <path d="M49 21h14m-14 8h14m-14 8h14M49 45h9"/>
+    <path d="M71 32h9m-4-4 4 4-4 4"/>
+    <rect x="82" y="17" width="24" height="30" rx="5" fill="var(--art-fill)"/>
+    <path d="m88 32 5 5 8-10" strokeWidth="2.2"/>
+   </g>}
    {unit===1&&<>
     <rect x="22" y="12" width="66" height="40" rx="7" fill="var(--art-fill)"/>
     <path d="M22 22h66M30 17h1m5 0h1m5 0h1M32 32h24m-24 7h37m-37 7h18"/>
