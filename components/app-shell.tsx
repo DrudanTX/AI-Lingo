@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { StudentProvider } from "../lib/student";
+import { SiteTour } from "./site-tour";
 const links = [
   ["/", "Learn", Home],
   ["/lab", "Practice Lab", FlaskConical],
@@ -56,6 +57,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
         </aside>
         <main className="main">{children}</main>
+        <SiteTour />
         <nav className="mobile-nav" aria-label="Main Navigation">
           <Link href="/profile" className={path==='/profile'?'active':''} aria-current={path==='/profile'?'page':undefined}>
             <UserRound/><span>Profile</span>

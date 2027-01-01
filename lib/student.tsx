@@ -181,7 +181,7 @@ type API = {
   lockTerm: (id: string) => boolean;
   recordAchievement: (event: AchievementEvent) => void;
   markBriefRead: (id: string) => void;
-  completeChallenge: (passed: boolean) => boolean;
+  completeChallenge: () => boolean;
   buyItem: (item: 'freeze'|'refill'|'heart'|'boost'|'repair'|'shield') => boolean;
   useItem: (item: 'freeze'|'refill'|'heart'|'boost'|'repair'|'shield') => boolean;
   reset: () => void;
@@ -588,17 +588,17 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
         update(s=>s.achievementEvents.includes(event) ? s :
           {...s,achievementEvents:[...s.achievementEvents,event]});
       },
-      completeChallenge: (passed) => {
+      completeChallenge: () => {
         let granted = false;
         update((s) => {
           if (s.finalChallengeCompleted) return s;
           granted = true;
           const next = {
             ...s,
-            finalChallengeCompleted: passed,
+            finalChallengeCompleted: true,
             completedChallenges: s.completedChallenges + 1,
-            xp: s.xp + (passed ? 100 : 0),
-            totalXp: s.totalXp + (passed ? 100 : 0),
+            xp: s.xp + 100,
+            totalXp: s.totalXp + 100,
             awardedRewards: [...s.awardedRewards, "challenge:final"],
           };
           return next;

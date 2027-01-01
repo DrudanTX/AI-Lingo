@@ -348,3 +348,4 @@
 
 .lab-page .lab-nav{margin-top:0}
 .learn-game-status{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:0 auto 14px;max-width:1160px}.learn-game-stat,.learn-game-status>a{display:flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid #d8e1df;border-radius:12px;background:#fff;color:#315fa9;font-size:13px}.learn-game-stat span{color:var(--secondary);font-size:11px}.learn-game-status>a{font-weight:650}.streak-lit{color:#ee7b32;filter:drop-shadow(0 0 4px #f3b345)}@media(max-width:640px){.learn-game-status{justify-content:center;flex-wrap:wrap}.learn-game-stat{padding:8px}.learn-game-status>a{padding:8px}}
+.roadmap-challenge-button.completed{border-color:#9dcab0;background:linear-gradient(180deg,#e3f5e9,#d3ebdc);box-shadow:0 2px 0 #a9cfb6;color:#216444;cursor:default}

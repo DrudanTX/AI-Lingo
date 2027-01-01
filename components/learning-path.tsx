@@ -170,7 +170,7 @@ export function LearningPath(){
       <div className="roadmap-unit-footer"><span>{done} of {lessons.length} Lessons Complete</span><div className="progress"><span style={{width:done/lessons.length*100+'%'}}/></div></div>
      </section>
     })}
-    <section className={'roadmap-finish'+(count===courseLessons.length?'':' locked')}><span><Trophy size={25}/></span><div><h2>Final Challenge</h2><p>{count===courseLessons.length?'Your challenge is ready.':'Complete all lessons to unlock the challenge.'}</p></div>{count===courseLessons.length?<Link href="/challenge" className="roadmap-challenge-button"><LockOpen size={15}/> Start Challenge</Link>:<span className="roadmap-challenge-button disabled" aria-disabled="true"><Lock size={15}/> Start Challenge</span>}</section>
+    <section className={'roadmap-finish'+(student.finalChallengeCompleted?' complete':count===courseLessons.length?'':' locked')}><span><Trophy size={25}/></span><div><h2>{student.finalChallengeCompleted?'Final Challenge Complete':'Final Challenge'}</h2><p>{student.finalChallengeCompleted?'All lessons complete. You finished the final challenge.':count===courseLessons.length?'All lessons complete. Your final challenge is ready.':'Complete all lessons to unlock the challenge.'}</p></div>{student.finalChallengeCompleted?<Link href="/challenge" className="roadmap-challenge-button completed"><Check size={15}/> Retake Challenge</Link>:count===courseLessons.length?<Link href="/challenge" className="roadmap-challenge-button"><LockOpen size={15}/> Start Challenge</Link>:<span className="roadmap-challenge-button disabled" aria-disabled="true"><Lock size={15}/> Start Challenge</span>}</section>
    </div>
    <aside ref={sidebar} className="roadmap-sidebar" aria-label="Learning Overview">
     <section className="roadmap-panel"><div className="roadmap-panel-title"><Zap size={18}/> Course Progress</div>
@@ -183,8 +183,8 @@ export function LearningPath(){
      </div>
      <div className="roadmap-stat-row"><span><Award size={16}/> {student.totalXp} Total XP</span><span><Flame size={16}/> {student.streak} Day Streak</span></div>
     </section>
-    <section className="roadmap-panel roadmap-next-panel"><div className="roadmap-panel-title"><BookOpenCheck size={18}/> Next Lesson</div>
-     {next?detail(next,false):<div className="roadmap-detail-content"><h3>All Lessons Complete</h3><Link className="btn" href="/challenge">Open Final Challenge</Link></div>}
+    <section className="roadmap-panel roadmap-next-panel"><div className="roadmap-panel-title"><BookOpenCheck size={18}/> {next?'Next Lesson':'Course Status'}</div>
+     {next?detail(next,false):<div className="roadmap-detail-content"><h3>{student.finalChallengeCompleted?'Final Challenge Complete':'All Lessons Complete'}</h3><p>{student.finalChallengeCompleted?'Every lesson and the final challenge are complete. You can revisit any part of the learning path.':'You completed every lesson. The final challenge is ready when you are.'}</p><Link className="btn" href="/challenge">{student.finalChallengeCompleted?'Retake Final Challenge':'Open Final Challenge'}</Link></div>}
     </section>
     <section className="roadmap-panel daily-progress-card">
      <div className="roadmap-panel-title"><Target size={18}/> Daily Progress</div>

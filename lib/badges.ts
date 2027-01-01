@@ -9,6 +9,7 @@ export type BadgeRule =
  | {kind:'lab-tools'}
  | {kind:'daily-goal'}
  | {kind:'first-lesson'}
+ | {kind:'final-challenge'}
  | {kind:'streak'; days:number}
  | {kind:'event'; event:AchievementEvent};
 export type AchievementEvent = 'lab-prompt' | 'reference-source' | `lab-tool:${string}`;
@@ -26,9 +27,11 @@ export const badgePlans:readonly BadgePlan[] = [
  {id:'foundations',title:'AI Foundations',description:'Complete every lesson in AI Foundations.',rule:{kind:'module',slug:'foundations'}},
  {id:'practical',title:'Practical AI',description:'Complete every lesson in Practical AI.',rule:{kind:'module',slug:'practical'}},
  {id:'responsible',title:'Responsible AI',description:'Complete every lesson in Responsible AI.',rule:{kind:'module',slug:'responsible'}},
+ {id:'final-challenge',title:'Final Challenge Finisher',description:'Complete the final challenge.',rule:{kind:'final-challenge'}},
 ];
 type BadgeState = {
  completedLessons:readonly string[];
+ finalChallengeCompleted?:boolean;
  learnedVocabulary:readonly string[];
  goalMetDates:readonly string[];
  achievementEvents:readonly AchievementEvent[];
@@ -46,6 +49,7 @@ export function badgeProgress(plan:BadgePlan,state:BadgeState):{current:number;t
  if(rule.kind==='lab-tools')return {current:labTools.filter(tool=>state.achievementEvents.includes((`lab-tool:${tool.id}`) as AchievementEvent)).length,total:labTools.length};
  if(rule.kind==='daily-goal')return {current:Number(state.goalMetDates.length>0),total:1};
  if(rule.kind==='first-lesson')return {current:Number(state.completedLessons.length>0),total:1};
+ if(rule.kind==='final-challenge')return {current:Number(state.finalChallengeCompleted===true),total:1};
  if(rule.kind==='streak')return {current:Math.min(longestGoalStreak(state.goalMetDates),rule.days),total:rule.days};
  return {current:Number(state.achievementEvents.includes(rule.event)),total:1};
 }

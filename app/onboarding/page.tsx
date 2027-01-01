@@ -49,7 +49,8 @@ export default function Onboarding(){
  const change=(patch:Partial<OnboardingProgress>)=>saveOnboarding({...progress,...patch,version:3});
  const finish=(status:'completed'|'skipped',start:boolean)=>{
   saveOnboarding({...progress,status,version:3},status==='skipped'?DEFAULT_DAILY_GOAL:student.dailyGoalMinutes);
-  router.replace(start?(next?'/?lesson='+encodeURIComponent(next.id):'/challenge'):'/');
+  if(start){sessionStorage.setItem('ai-lingo-tour','active');sessionStorage.setItem('ai-lingo-tour-step','welcome');}
+  router.replace(start?'/tour':'/');
  };
  if(!hydrated)return <div className="onboarding-loading" role="status">Loading…</div>;
  const current=steps[step];
@@ -146,7 +147,7 @@ export default function Onboarding(){
    <button className="btn secondary" disabled={step===0} onClick={()=>change({step:step-1})}><ArrowLeft size={16}/> Back</button>
    <span>{step===1&&(!validExperience||goalIndex<0)?'Choose one option in each group to continue.':''}</span>
    <button className="btn" disabled={step===1&&(!validExperience||goalIndex<0)} onClick={()=>step===steps.length-1?finish('completed',true):change({step:step+1})}>
-    {step===steps.length-1?'Start Learning':'Continue'} <ArrowRight size={16}/>
+    {step===steps.length-1?'Start Site Tour':'Continue'} <ArrowRight size={16}/>
    </button>
   </footer>
  </main>;
