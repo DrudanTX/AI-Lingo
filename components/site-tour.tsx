@@ -11,7 +11,7 @@ import "./site-tour.css";
 type Phase =
   | "welcome" | "learn-tab" | "practice-tab" | "glossary-tab" | "shop-tab"
   | "profile-tab" | "sources-tab" | "return-learn" | "choose-lesson"
-  | "open-lesson" | "reading" | "answer" | "feedback" | "application"
+  | "open-lesson" | "lesson-orientation" | "reading" | "answer" | "feedback" | "application"
   | "complete" | "page-walkthrough" | "walkthrough-complete";
 
 type PageStep = { title: string; text: string; target: string };
@@ -70,8 +70,9 @@ const steps: Record<Phase, { title: string; text: string; icon: typeof BookOpen;
   "return-learn": { title: "Back to your roadmap", text: "Choose Learn to return to the roadmap. Then select the highlighted current lesson.", icon: BookOpen, target: '.nav a[href="/"], .mobile-nav a[href="/"]' },
   "choose-lesson": { title: "Choose your first lesson", text: "Select the current lesson on the roadmap. Its lesson card will open.", icon: BookOpen, target: ".roadmap-node-hit[aria-current='step']" },
   "open-lesson": { title: "Open the lesson", text: "Review the lesson card, then choose Start Lesson when you’re ready.", icon: ArrowRight, target: ".roadmap-action" },
+  "lesson-orientation": { title: "Track your lesson", text: "The bar shows how far you are through this lesson. Hearts at the top are attempts for knowledge checks; a wrong answer usually costs one heart, and a Heart Shield can protect one mistake. Select Start Lesson when you’re ready.", icon: Heart, target: ".lesson-top" },
   reading: { title: "Read and continue", text: "Read this short section, including its example and key idea. Then choose Continue. We’ll stay with you through every section.", icon: BookOpen, target: ".lesson-card .btn" },
-  answer: { title: "Your turn to answer", text: "Choose the answer you think is best. The lesson will show why it’s right or what to reconsider.", icon: Heart, target: ".lesson-card .choice" },
+  answer: { title: "Your turn to answer", text: "Read the question, then choose the answer you think is best. The lesson will show why it’s right or what to reconsider.", icon: Heart, target: ".lesson-card h1" },
   feedback: { title: "Use the feedback", text: "Take a moment to read the explanation. Choose Continue when you’re ready for the next check or activity.", icon: ArrowRight, target: ".lesson-card .btn" },
   application: { title: "Apply the idea", text: "Write a response in your own words, then choose Evaluate Answer. Review the feedback and continue to finish the lesson.", icon: Zap, target: "#application-response" },
   complete: { title: "You finished your first lesson", text: "Review your results and choose Continue Learning to save the completion and return to your roadmap.", icon: PartyPopper, target: ".celebrate .btn:last-child" },
@@ -173,7 +174,11 @@ export function SiteTour() {
         return;
       }
       if (phase === "open-lesson") {
-        if (matches(".roadmap-action")) advance("reading");
+        if (matches(".roadmap-action")) advance("lesson-orientation");
+        return;
+      }
+      if (phase === "lesson-orientation") {
+        if (matches(".lesson-orientation-action")) advance("reading");
         return;
       }
       if (phase === "reading" && matches(".lesson-card .btn")) {
@@ -221,11 +226,11 @@ export function SiteTour() {
   if (phase === "welcome" && path !== "/tour") return null;
   if (phase === "page-walkthrough" && !currentPageStep) return null;
   if (["choose-lesson", "open-lesson"].includes(phase) && path !== "/") return null;
-  if (["reading", "answer", "feedback", "application", "complete"].includes(phase) && !path.startsWith("/lesson/")) return null;
+  if (["lesson-orientation", "reading", "answer", "feedback", "application", "complete"].includes(phase) && !path.startsWith("/lesson/")) return null;
 
   const current = currentPageStep || steps[phase];
   const Icon = "icon" in current ? current.icon : BookOpen;
-  const label = ["reading", "answer", "feedback", "application", "complete"].includes(phase)
+  const label = ["lesson-orientation", "reading", "answer", "feedback", "application", "complete"].includes(phase)
     ? "First lesson"
     : phase === "page-walkthrough" ? `${pageIndex + 1} of ${currentPageSteps.length} · Page guide`
       : phase === "welcome" ? "Getting started" : "Explore the site";
@@ -250,6 +255,7 @@ export function SiteTour() {
       <h2>{current.title}</h2>
       <p>{current.text}</p>
       {phase === "welcome" && <button className="btn site-tour-action">Begin Tour <ArrowRight size={15} /></button>}
+      {phase === "lesson-orientation" && <button className="btn site-tour-action lesson-orientation-action">Start Lesson <ArrowRight size={15} /></button>}
       {phase === "page-walkthrough" && <div className="site-tour-controls">
         <button className="btn secondary" disabled={pageIndex === 0} onClick={() => movePageStep(-1)}>Back</button>
         <button className="btn" onClick={() => movePageStep(1)}>{pageIndex + 1 === currentPageSteps.length ? "Continue Tour" : "Next"} <ArrowRight size={15} /></button>
