@@ -5,6 +5,7 @@ import {
   Home,
   FlaskConical,
   LibraryBig,
+  ShoppingBag,
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
@@ -15,6 +16,7 @@ const links = [
   ["/lab", "Practice Lab", FlaskConical],
   ["/lingo", "Glossary", BookOpen],
   ["/sources", "Research & Sources", LibraryBig],
+  ["/shop", "Shop", ShoppingBag],
 ] as const;
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();

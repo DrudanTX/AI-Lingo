@@ -20,9 +20,15 @@ import { CircleCheck, Clock3 } from "lucide-react";
 
 export type StudentState = {
   xp: number;
+  totalXp: number;
   streak: number;
   hearts: number;
   maxHearts: number;
+  heartLastLostAt: number | null;
+  inventory: { freeze: number; refill: number; heart: number; boost: number; repair: number; shield: number };
+  xpBoostAwards: number;
+  heartShield: boolean;
+  frozenDates: string[];
   completedLessons: string[];
   currentLessonId: string | null;
   learnedVocabulary: string[];
@@ -47,9 +53,15 @@ export type StudentState = {
 };
 export const initialStudent: StudentState = {
   xp: 0,
+  totalXp: 0,
   streak: 0,
   hearts: 5,
   maxHearts: 5,
+  heartLastLostAt: null,
+  inventory: { freeze: 0, refill: 0, heart: 0, boost: 0, repair: 0, shield: 0 },
+  xpBoostAwards: 0,
+  heartShield: false,
+  frozenDates: [],
   completedLessons: [],
   currentLessonId: null,
   learnedVocabulary: [],
@@ -170,7 +182,8 @@ type API = {
   recordAchievement: (event: AchievementEvent) => void;
   markBriefRead: (id: string) => void;
   completeChallenge: (passed: boolean) => boolean;
-  restoreHearts: () => void;
+  buyItem: (item: 'freeze'|'refill'|'heart'|'boost'|'repair'|'shield') => boolean;
+  useItem: (item: 'freeze'|'refill'|'heart'|'boost'|'repair'|'shield') => boolean;
   reset: () => void;
   saveOnboarding: (progress: OnboardingProgress, dailyGoalMinutes?: number) => void;
   setDailyGoal: (minutes: number) => void;
@@ -183,6 +196,12 @@ function parsed(value: string | null): StudentState {
     return {
       ...initialStudent,
       ...raw,
+      totalXp: typeof raw.totalXp === 'number' ? raw.totalXp : (typeof raw.xp === 'number' ? raw.xp : 0),
+      inventory: { ...initialStudent.inventory, ...(raw.inventory || {}) },
+      xpBoostAwards: typeof raw.xpBoostAwards === 'number' ? raw.xpBoostAwards : 0,
+      heartShield: raw.heartShield === true,
+      frozenDates: Array.isArray(raw.frozenDates) ? raw.frozenDates : [],
+      heartLastLostAt: typeof raw.heartLastLostAt === 'number' ? raw.heartLastLostAt : null,
       // The old 10-minute value was a fixed default before goals were editable.
       dailyGoalMinutes: (!raw.onboarding || raw.onboarding.version !== 3) && raw.dailyGoalMinutes === 10
         ? DEFAULT_DAILY_GOAL : isDailyGoal(raw.dailyGoalMinutes) ? raw.dailyGoalMinutes : DEFAULT_DAILY_GOAL,
@@ -237,12 +256,18 @@ function qualifyDay(s:StudentState,date:string):StudentState {
   let next=s.goalMetDates.includes(date) ? s : {...s,goalMetDates:[...s.goalMetDates,date]};
   const reward="daily:"+date;
   if (!next.awardedRewards.includes(reward)) {
-    next={...next,xp:next.xp+50,awardedRewards:[...next.awardedRewards,reward]};
+    next={...next,xp:next.xp+50,totalXp:next.totalXp+50,awardedRewards:[...next.awardedRewards,reward]};
   }
   return next;
 }
 function todayState(s: StudentState, date = dateKey()): StudentState {
-  const next=qualifyDay({...s,learningActivityDate:date,
+  let hearts=s.hearts;
+  let heartLastLostAt=s.heartLastLostAt;
+  if (hearts < s.maxHearts && heartLastLostAt) {
+    const gained=Math.floor((Date.now()-heartLastLostAt)/86400000);
+    if(gained>0){hearts=Math.min(s.maxHearts,hearts+gained);heartLastLostAt=hearts===s.maxHearts?null:heartLastLostAt+gained*86400000;}
+  }
+  const next=qualifyDay({...s,hearts,heartLastLostAt,learningActivityDate:date,
     dailyLearningSeconds:s.learningHistory[date] || 0},date);
   return {...next,streak:goalStreak(next.goalMetDates,date),unlockedBadges:earnedBadgeIds(next)};
 }
@@ -456,7 +481,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
       saveOnboarding: (onboarding, minutes) => { update(s => ({...s, onboarding, dailyGoalMinutes: isDailyGoal(minutes) ? minutes : s.dailyGoalMinutes})); },
       setDailyGoal: (minutes) => { if(isDailyGoal(minutes)) update(s => ({...s, dailyGoalMinutes: minutes})); },
       setQuizActive: setQuizActiveState,
-      level: levelFor(student.xp),
+      level: levelFor(student.totalXp),
       isUnlocked: (id) => {
         const i = lessons.findIndex((l) => l.id === id);
         return (
@@ -471,7 +496,9 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
           granted = true;
           return {
             ...s,
-            xp: s.xp + xp,
+            xp: s.xp + (s.xpBoostAwards > 0 ? Math.ceil(xp * 1.5) : xp),
+            totalXp: s.totalXp + (s.xpBoostAwards > 0 ? Math.ceil(xp * 1.5) : xp),
+            xpBoostAwards: Math.max(0, s.xpBoostAwards - 1),
             awardedRewards: [...s.awardedRewards, key],
           };
         });
@@ -481,12 +508,14 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
         let granted = false;
         update((s) => {
           const key = `answer:${lessonId}:${stepId}`;
-          if (!correct) return { ...s, hearts: Math.max(0, s.hearts - 1) };
+          if (!correct) return s.heartShield ? {...s,heartShield:false} : { ...s, hearts: Math.max(0, s.hearts - 1), heartLastLostAt: s.hearts===s.maxHearts ? Date.now() : s.heartLastLostAt ?? Date.now() };
           if (s.awardedRewards.includes(key)) return s;
           granted = true;
           return {
             ...s,
-            xp: s.xp + xp,
+            xp: s.xp + (s.xpBoostAwards > 0 ? Math.ceil(xp * 1.5) : xp),
+            totalXp: s.totalXp + (s.xpBoostAwards > 0 ? Math.ceil(xp * 1.5) : xp),
+            xpBoostAwards: Math.max(0, s.xpBoostAwards - 1),
             awardedRewards: [...s.awardedRewards, key],
           };
         });
@@ -502,7 +531,9 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
             ...s,
             completedLessons: [...s.completedLessons, id],
             currentLessonId: null,
-            xp: s.xp + gained,
+            xp: s.xp + (s.xpBoostAwards > 0 ? Math.ceil(gained * 1.5) : gained),
+            totalXp: s.totalXp + (s.xpBoostAwards > 0 ? Math.ceil(gained * 1.5) : gained),
+            xpBoostAwards: Math.max(0, s.xpBoostAwards - 1),
             lastActiveDate: today,
             activityDates: s.activityDates.includes(today)
               ? s.activityDates
@@ -529,6 +560,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
             learnedVocabulary: [...s.learnedVocabulary, id],
             vocabularyUnlockTimes: { ...s.vocabularyUnlockTimes, [id]: Date.now() },
             xp: s.xp + (firstUnlock ? 20 : 0),
+            totalXp: s.totalXp + (firstUnlock ? 20 : 0),
             awardedRewards: firstUnlock ? [...s.awardedRewards, reward] : s.awardedRewards,
           };
           return next;
@@ -566,14 +598,27 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
             finalChallengeCompleted: passed,
             completedChallenges: s.completedChallenges + 1,
             xp: s.xp + (passed ? 100 : 0),
+            totalXp: s.totalXp + (passed ? 100 : 0),
             awardedRewards: [...s.awardedRewards, "challenge:final"],
           };
           return next;
         });
         return granted;
       },
-      restoreHearts: () => {
-        update((s) => ({ ...s, hearts: s.maxHearts }));
+      buyItem: (item) => {
+        const cost={freeze:300,refill:450,heart:100,boost:250,repair:350,shield:200}[item]; let bought=false;
+        update(s=>{if(s.xp<cost)return s;bought=true;return {...s,xp:s.xp-cost,inventory:{...s.inventory,[item]:s.inventory[item]+1}}});return bought;
+      },
+      useItem: (item) => {
+        let used=false;
+        update(s=>{if(s.inventory[item]<1)return s;if(item==='heart'&&s.hearts>=s.maxHearts)return s;used=true;
+          if(item==='freeze'){const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);const key=dateKey(yesterday);return {...s,inventory:{...s.inventory,freeze:s.inventory.freeze-1},goalMetDates:s.goalMetDates.includes(key)?s.goalMetDates:[...s.goalMetDates,key]};}
+          if(item==='boost')return {...s,xpBoostAwards:s.xpBoostAwards+5,inventory:{...s.inventory,boost:s.inventory.boost-1}};
+          if(item==='shield')return {...s,heartShield:true,inventory:{...s.inventory,shield:s.inventory.shield-1}};
+          if(item==='repair'){const y=new Date();y.setDate(y.getDate()-1);const key=dateKey(y);return {...s,inventory:{...s.inventory,repair:s.inventory.repair-1},goalMetDates:s.goalMetDates.includes(key)?s.goalMetDates:[...s.goalMetDates,key]};}
+          if(item==='refill')return {...s,hearts:s.maxHearts,heartLastLostAt:null,inventory:{...s.inventory,refill:s.inventory.refill-1}};
+          return {...s,hearts:s.hearts+1,heartLastLostAt:s.hearts===0?Date.now():s.heartLastLostAt,inventory:{...s.inventory,heart:s.inventory.heart-1}};
+        });return used;
       },
       reset: () => {
         setAchievementQueue([]);

@@ -2,7 +2,7 @@
 import {titleCase} from '../../../lib/title-case';
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, BookOpen, Heart, RotateCcw, Lock, HeartCrack, Award } from "lucide-react";
+import { ArrowLeft, BookOpen, Heart, RotateCcw, Lock, HeartCrack, Award, Shield, ShieldX } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { courseLessons, sourcesForLesson } from "../../../lib/course";
@@ -19,7 +19,7 @@ export default function LessonPage() {
   const router = useRouter();
   const lesson = courseLessons.find((item) => item.id === id);
   const ReadingIcon = lesson ? lessonIcons[lesson.id] || BookOpen : BookOpen;
-  const { student, isUnlocked, answer, award, completeLesson, restoreHearts, hydrated } =
+  const { student, isUnlocked, answer, award, completeLesson, hydrated } =
     useStudent();
   const unlocked = lesson ? isUnlocked(lesson.id) : false;
   useEffect(() => {
@@ -45,6 +45,7 @@ export default function LessonPage() {
   const [step, setStep] = useState(0),
     [choice, setChoice] = useState<string | null>(null),
     [response, setResponse] = useState(""),
+    [shieldToast, setShieldToast] = useState(false),
     [wrong, setWrong] = useState(false),
     [missed, setMissed] = useState<string[]>([]),
     [correctCount, setCorrectCount] = useState(0),
@@ -76,21 +77,8 @@ export default function LessonPage() {
         <div className="card celebrate">
           <div className="big"><HeartCrack size={48} aria-hidden="true"/></div>
           <h1>Out of Hearts!</h1>
-          <p>Review the lesson to restore your hearts and try again.</p>
-          <button
-            className="btn"
-            onClick={() => {
-              restoreHearts();
-              setStep(0);
-              setChoice(null);
-              setResponse("");
-              setWrong(false);
-              setMissed([]);
-              setCorrectCount(0);
-            }}
-          >
-            Review Lesson
-          </button>
+          <p>Your hearts refill automatically, one every 24 hours. You can also use a refill or extra heart from the shop.</p>
+          <Link className="btn" href="/shop">Visit The Shop</Link>
         </div>
       </div>
     );
@@ -271,9 +259,14 @@ export default function LessonPage() {
       if (choice) return;
       setChoice(option);
       const isCorrect = option === question.correctAnswer;
+      const shieldProtected = !isCorrect && student.heartShield;
       answer(lesson.id, question.id, isCorrect, question.xp);
       if (isCorrect) setCorrectCount((count) => count + 1);
       else {
+        if (shieldProtected) {
+          setShieldToast(true);
+          window.setTimeout(() => setShieldToast(false), 3200);
+        }
         setWrong(true);
         setMissed((list) => [...list, question.title]);
       }
@@ -343,6 +336,7 @@ export default function LessonPage() {
           </div>
           {sourcePanel}
         </motion.article>
+        {shieldToast&&<div className="shield-use-toast" role="status" aria-live="polite"><span className="shield-break-art"><Shield className="shield-whole" size={25}/><ShieldX className="shield-broken" size={25}/></span><b>Heart Shield Used</b></div>}
       </div>
     );
   }

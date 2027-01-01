@@ -181,7 +181,7 @@ export function LearningPath(){
       </div>
       <div><b>Lessons Complete</b><p>{count} of {courseLessons.length} lessons</p></div>
      </div>
-     <div className="roadmap-stat-row"><span><Award size={16}/> {student.xp} XP</span><span><Flame size={16}/> {student.streak} Day Streak</span></div>
+     <div className="roadmap-stat-row"><span><Award size={16}/> {student.totalXp} Total XP</span><span><Flame size={16}/> {student.streak} Day Streak</span></div>
     </section>
     <section className="roadmap-panel roadmap-next-panel"><div className="roadmap-panel-title"><BookOpenCheck size={18}/> Next Lesson</div>
      {next?detail(next,false):<div className="roadmap-detail-content"><h3>All Lessons Complete</h3><Link className="btn" href="/challenge">Open Final Challenge</Link></div>}

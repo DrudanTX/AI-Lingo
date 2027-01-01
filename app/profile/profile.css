@@ -14,6 +14,7 @@
  background:linear-gradient(120deg,#e8f0fd,#f7faff 64%,#fff);
 }
 .profile-level-heading{display:flex;align-items:center;gap:14px}
+.profile-level-heading{position:relative;padding-right:150px}.profile-level-heading>.profile-xp:nth-child(3){position:absolute;left:50%;transform:translateX(-50%);margin-left:0}.profile-level-heading>.profile-xp:nth-child(4){position:absolute;right:0;top:50%;transform:translateY(-50%);margin-left:0}
 .profile-level-icon,.profile-setting-icon,.profile-badge-icon,.profile-module-icon{
  display:grid;place-items:center;flex-shrink:0;
 }

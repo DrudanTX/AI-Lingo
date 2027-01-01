@@ -29,7 +29,7 @@ export default function Profile(){
  const [confirming,setConfirming]=useState(false);
  const completed=courseLessons.filter(l=>student.completedLessons.includes(l.id)).length;
  const levelMax=level.next?level.next-level.min:1;
- const levelValue=level.next?student.xp-level.min:1;
+ const levelValue=level.next?student.totalXp-level.min:1;
  const earnedIds=earnedBadgeIds(student);
  const earned=earnedIds.length;
  return <div className="profile-page">
@@ -39,10 +39,11 @@ export default function Profile(){
    <div className="profile-level-heading">
     <span className="profile-level-icon"><GraduationCap size={27} aria-hidden="true"/></span>
     <div><span className="profile-eyebrow">Level {level.level}</span><h2 id="profile-level-title">{level.title}</h2></div>
-    <span className="profile-xp"><Zap size={16} aria-hidden="true"/> {student.xp} XP</span>
+    <span className="profile-xp"><Zap size={16} aria-hidden="true"/> {student.xp} Current XP</span>
+    <span className="profile-xp"><Zap size={16} aria-hidden="true"/> {student.totalXp} Total XP</span>
    </div>
    <div className="profile-level-progress">
-    <div><b>Level Progress</b><span>{level.next?`${level.next-student.xp} XP to Level ${level.level+1}`:"Highest Level Reached"}</span></div>
+    <div><b>Level Progress</b><span>{level.next?`${level.next-student.totalXp} XP to Level ${level.level+1}`:"Highest Level Reached"}</span></div>
     <ProgressBar label="Level progress" value={levelValue} max={levelMax}/>
    </div>
   <div className="level-journey-inline" aria-labelledby="level-journey-title">

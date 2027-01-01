@@ -16,6 +16,7 @@
 .lab-intro .lab-illustration{width:112px;height:66px;flex:none;color:var(--unit);opacity:.9}
 .lab-tool-heading{--unit:#315fa9;--unit-soft:#e7efff;--unit-border:#b9ccec;--art-fill:#ffffffc9}
 .lab-tool-heading .lab-illustration{width:102px;height:60px;flex:none;color:var(--unit);opacity:.9}
+.lab-prompt-tool>.lab-tool-heading .lab-illustration{margin-left:auto}
 .lab-prompt-tool{border-top:0;border-color:#b9ccec}
 .lab-prompt-tool>.lab-tool-heading{margin:-23px -25px 0;padding:17px 25px;border-bottom:1px solid #b9ccec;border-radius:15px 15px 0 0;background-color:#e7efff;background-image:linear-gradient(115deg,#e7efff,#fff 145%),radial-gradient(#b9ccec 1px,transparent 1px);background-size:auto,16px 16px}
 .lab-tool-icon{color:#315fa9;border-color:#b9ccec;background:#fff;box-shadow:0 2px 0 #b9ccec}
