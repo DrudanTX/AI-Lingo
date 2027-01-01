@@ -49,7 +49,7 @@ export default function Onboarding(){
  const change=(patch:Partial<OnboardingProgress>)=>saveOnboarding({...progress,...patch,version:3});
  const finish=(status:'completed'|'skipped',start:boolean)=>{
   saveOnboarding({...progress,status,version:3},status==='skipped'?DEFAULT_DAILY_GOAL:student.dailyGoalMinutes);
-  router.replace(start?(next?'/lesson/'+next.id:'/challenge'):'/');
+  router.replace(start?(next?'/?lesson='+encodeURIComponent(next.id):'/challenge'):'/');
  };
  if(!hydrated)return <div className="onboarding-loading" role="status">Loading…</div>;
  const current=steps[step];

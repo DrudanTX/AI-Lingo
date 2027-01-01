@@ -40,7 +40,7 @@ export default function ModulePage(){
     </section>
     <aside className="module-guide-side">
      <section className="module-guide-next"><span className="module-guide-side-icon"><BookOpenCheck size={20}/></span><small>Keep Going</small><h2>{completed===lessons.length?'Unit Complete':`${lessons.length-completed} Lessons To Go`}</h2><p>{completed===lessons.length?'You have completed every lesson in this unit. Revisit any lesson to refresh your understanding.':'Continue through the lessons in order. Your next available lesson is ready when you are.'}</p></section>
-     <section className="module-guide-practice"><span className="module-guide-side-icon"><FlaskConical size={20}/></span><h2>Put It Into Practice</h2><p>Try a guided activity or revisit the sources behind what you learned.</p><Link href="/lab">Open Practice Lab <ArrowRight size={15}/></Link><Link href="/sources">Browse References <ArrowRight size={15}/></Link></section>
+     <section className="module-guide-practice"><span className="module-guide-side-icon"><FlaskConical size={20}/></span><h2>Put It Into Practice</h2><p>Try a guided activity or revisit the sources behind what you learned.</p><Link href="/lab">Open Practice Lab <ArrowRight size={15}/></Link><Link href="/sources">Research &amp; Sources <ArrowRight size={15}/></Link></section>
     </aside>
    </div>
   </div>

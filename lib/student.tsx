@@ -293,7 +293,6 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
       pathname.startsWith("/lesson/") ||
       (pathname === "/lingo" && quizActive) ||
       pathname === "/lab" ||
-      pathname.startsWith("/research/") ||
       pathname === "/challenge" ||
       pathname.startsWith("/simulations/");
     // A challenge gate is not an activity until the course is unlocked.

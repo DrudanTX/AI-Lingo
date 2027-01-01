@@ -5,7 +5,6 @@ import {
   Home,
   FlaskConical,
   LibraryBig,
-  ScrollText,
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
@@ -15,8 +14,7 @@ const links = [
   ["/", "Learn", Home],
   ["/lab", "Practice Lab", FlaskConical],
   ["/lingo", "Glossary", BookOpen],
-  ["/research", "Research", LibraryBig],
-  ["/sources", "References", ScrollText],
+  ["/sources", "Research & Sources", LibraryBig],
 ] as const;
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -36,7 +34,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={href}
                 href={href}
-                className={path === href || (href === "/" && (path.startsWith("/lesson/") || path.startsWith("/modules/") || path === "/challenge")) ? "active" : ""}
+                className={path === href || (href === "/" && (path.startsWith("/lesson/") || path.startsWith("/modules/") || path === "/challenge")) || (href === "/sources" && path.startsWith("/research")) ? "active" : ""}
                 onClick={(event) => {
                   if (href === "/" && path === "/") {
                     event.preventDefault();
@@ -64,7 +62,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               key={href}
               href={href}
-              className={path === href || (href === "/" && (path.startsWith("/lesson/") || path.startsWith("/modules/") || path === "/challenge")) ? "active" : ""}
+              className={path === href || (href === "/" && (path.startsWith("/lesson/") || path.startsWith("/modules/") || path === "/challenge")) || (href === "/sources" && path.startsWith("/research")) ? "active" : ""}
               onClick={(event) => {
                 if (href === "/" && path === "/") {
                   event.preventDefault();
